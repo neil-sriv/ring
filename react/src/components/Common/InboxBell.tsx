@@ -24,6 +24,11 @@ import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { inboxDestination } from "../../util/inboxHref"
 import { formatApiErrorDetail } from "../../util/misc"
 
+// Axios leaves timeout at 0, so a hung mark-read never rejects and the
+// openOnce / markAllOnce locks stay true. These writes are small path posts;
+// uploads keep the longer proxy window.
+const INBOX_MUTATION_TIMEOUT_MS = 20_000
+
 function formatInboxTime(iso: string) {
   return new Date(iso).toLocaleString(undefined, {
     month: "short",
@@ -101,6 +106,7 @@ export function InboxBell() {
         try {
           await markRead.mutateAsync({
             path: { inbox_api_id: item.api_identifier },
+            timeout: INBOX_MUTATION_TIMEOUT_MS,
           })
         } catch {
           // onError already toasted; navigation does not depend on mark-read.
@@ -113,7 +119,9 @@ export function InboxBell() {
   async function handleMarkAllRead() {
     await markAllOnce.run(async () => {
       try {
-        await markAll.mutateAsync({})
+        await markAll.mutateAsync({
+          timeout: INBOX_MUTATION_TIMEOUT_MS,
+        })
       } catch {
         // onError already toasted
       }

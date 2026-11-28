@@ -18,6 +18,11 @@ import useRegister from "../../hooks/useRegister"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { emailPattern } from "../../util/misc"
 
+// Axios leaves timeout at 0, so a hung register never rejects and isSaving
+// stays true. This write is a small JSON body; uploads keep the longer proxy
+// window.
+const REGISTER_TIMEOUT_MS = 20_000
+
 export const Route = createFileRoute("/register/$token")({
   component: Register,
   beforeLoad: async ({ context }) => {
@@ -89,9 +94,11 @@ function Register() {
         await registerMutation.mutateAsync({
           body: data,
           path: { token: token },
+          timeout: REGISTER_TIMEOUT_MS,
         })
       } catch {
-        // error is handled by useRegister hook
+        // error is handled by useRegister hook. Swallow so handleSubmit clears
+        // isSubmitting and Register unlocks after a hang/timeout.
       }
     })
   }

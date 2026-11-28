@@ -25,6 +25,10 @@ import {
   passwordRules,
 } from "../../util/misc"
 
+// Axios leaves timeout at 0, so a hung reset never rejects and isSaving stays
+// true. This write is a small JSON body; uploads keep the longer proxy window.
+const RESET_PASSWORD_TIMEOUT_MS = 20_000
+
 interface NewPasswordForm extends NewPassword {
   confirm_password: string
 }
@@ -71,12 +75,18 @@ function ResetPassword() {
 
   const onSubmit: SubmitHandler<NewPasswordForm> = async (data) => {
     if (!token) return
-    await submitOnce.run(() =>
-      mutation.mutateAsync({
-        path: { token: token },
-        body: data,
-      }),
-    )
+    await submitOnce.run(async () => {
+      try {
+        await mutation.mutateAsync({
+          path: { token: token },
+          body: data,
+          timeout: RESET_PASSWORD_TIMEOUT_MS,
+        })
+      } catch {
+        // onError already toasts. Swallow so handleSubmit clears isSubmitting
+        // and Reset Password unlocks after a hang/timeout.
+      }
+    })
   }
 
   const isSaving = isSubmitting || mutation.isPending || submitOnce.pending
