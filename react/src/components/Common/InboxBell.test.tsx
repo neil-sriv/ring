@@ -55,7 +55,7 @@ function serverError(detail: string) {
 }
 
 function installGets() {
-  vi.spyOn(client, "get").mockImplementation(async (options) => {
+  vi.spyOn(client, "get").mockImplementation((async (options) => {
     const request = options as { url?: string }
     const url = request.url ?? ""
     if (url.includes("/unread-count")) {
@@ -65,7 +65,7 @@ function installGets() {
       return ok([unreadItem])
     }
     throw new Error(`unexpected GET ${url}`)
-  })
+  }) as typeof client.get)
 }
 
 function InboxHarness() {

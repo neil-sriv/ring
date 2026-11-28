@@ -75,25 +75,25 @@ afterEach(() => {
 
 describe("auth form request timeouts", () => {
   it("logs in with a finite request timeout", async () => {
-    const post = vi
-      .spyOn(client, "post")
-      .mockImplementation(async (options) => {
-        const request = options as { url?: string }
-        if (request.url === "/login/access-token") {
-          return ok({ access_token: "tok_test" })
-        }
-        if (request.url === "/parties/me") {
-          return ok({
-            email: "ada@example.com",
-            name: "Ada",
-            api_identifier: "usr_ada",
-            admin: false,
-            groups: [],
-          })
-        }
-        throw new Error(`unexpected POST ${request.url}`)
-      })
-    vi.spyOn(client, "get").mockImplementation(async (options) => {
+    const post = vi.spyOn(client, "post").mockImplementation((async (
+      options,
+    ) => {
+      const request = options as { url?: string }
+      if (request.url === "/login/access-token") {
+        return ok({ access_token: "tok_test" })
+      }
+      if (request.url === "/parties/me") {
+        return ok({
+          email: "ada@example.com",
+          name: "Ada",
+          api_identifier: "usr_ada",
+          admin: false,
+          groups: [],
+        })
+      }
+      throw new Error(`unexpected POST ${request.url}`)
+    }) as typeof client.post)
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
       const request = options as { url?: string }
       if (request.url === "/parties/me") {
         return ok({
@@ -105,7 +105,7 @@ describe("auth form request timeouts", () => {
         })
       }
       return ok([])
-    })
+    }) as typeof client.get)
 
     await renderAuthRoute("/login")
 
@@ -153,7 +153,7 @@ describe("auth form request timeouts", () => {
   })
 
   it("registers with a finite request timeout", async () => {
-    vi.spyOn(client, "get").mockImplementation(async (options) => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
       const request = options as { url?: string; path?: { token?: string } }
       if (request.url === "/invites/token/{token}") {
         return ok({
@@ -176,7 +176,7 @@ describe("auth form request timeouts", () => {
         })
       }
       throw new Error(`unexpected GET ${request.url}`)
-    })
+    }) as typeof client.get)
     const post = vi.spyOn(client, "post").mockResolvedValue(
       ok({
         email: "new@example.com",

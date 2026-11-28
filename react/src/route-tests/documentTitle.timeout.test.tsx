@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe("document title update timeout", () => {
   it("saves a renamed title with a finite request timeout", async () => {
-    vi.spyOn(client, "get").mockImplementation(async (options) => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
       const request = options as { url?: string }
       const url = request.url ?? ""
       if (url.includes("/parties/me")) {
@@ -78,7 +78,7 @@ describe("document title update timeout", () => {
         return ok(document)
       }
       throw new Error(`unexpected GET ${url}`)
-    })
+    }) as typeof client.get)
 
     const put = vi
       .spyOn(client, "put")
