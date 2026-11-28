@@ -16,6 +16,10 @@ import useAuth from "../hooks/useAuth"
 import { useSubmitOnce } from "../hooks/useSubmitOnce"
 import { emailPattern } from "../util/misc"
 
+// Axios leaves timeout at 0, so a hung login never rejects and isSaving stays
+// true. This write is a small form body; uploads keep the longer proxy window.
+const LOGIN_TIMEOUT_MS = 20_000
+
 export const Route = createFileRoute("/login")({
   component: Login,
   validateSearch: (search: Record<string, unknown>) => {
@@ -97,9 +101,11 @@ function Login() {
       try {
         await loginMutation.mutateAsync({
           body: data,
+          timeout: LOGIN_TIMEOUT_MS,
         })
       } catch {
-        // error is handled by useAuth hook
+        // error is handled by useAuth hook. Swallow so handleSubmit clears
+        // isSubmitting and Sign In unlocks after a hang/timeout.
       }
     })
   }

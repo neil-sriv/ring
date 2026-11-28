@@ -17,6 +17,11 @@ import useCustomToast from "../hooks/useCustomToast"
 import { useSubmitOnce } from "../hooks/useSubmitOnce"
 import { emailPattern, formatApiErrorDetail } from "../util/misc"
 
+// Axios leaves timeout at 0, so a hung reset-request never rejects and
+// isSaving stays true. This write is a small path param; uploads keep the
+// longer proxy window.
+const RESET_PASSWORD_REQUEST_TIMEOUT_MS = 20_000
+
 interface FormData {
   email: string
 }
@@ -49,6 +54,7 @@ function ResetPasswordRequest() {
       try {
         await resetPasswordRequestResetPasswordRequestEmailPost({
           path: { email: data.email },
+          timeout: RESET_PASSWORD_REQUEST_TIMEOUT_MS,
           throwOnError: true,
         })
         showToast(

@@ -14,6 +14,11 @@ import type { NotebookWsStatus } from "../../../components/Document/Editor"
 
 const SYNC_ERROR_TOAST_COOLDOWN_MS = 10_000
 
+// Axios leaves timeout at 0, so a hung title save never rejects and
+// EditableTitle stays busy. This write is a small JSON body; uploads keep
+// the longer proxy window.
+const UPDATE_DOCUMENT_TIMEOUT_MS = 20_000
+
 function isListDocumentsQueryKey(queryKey: readonly unknown[]): boolean {
   const first = queryKey[0]
   return (
@@ -125,6 +130,7 @@ function DocumentContentLoader() {
       body: {
         name: newTitle,
       },
+      timeout: UPDATE_DOCUMENT_TIMEOUT_MS,
     })
   }
 
