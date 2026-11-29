@@ -18,11 +18,11 @@ import {
 } from "@/components/ui/table"
 import { Plus, Users } from "lucide-react"
 import { Suspense, useState } from "react"
-import { ErrorBoundary } from "react-error-boundary"
 import type { UserLinked } from "../../client"
 import { listGroupsPartiesGroupsGetOptions } from "../../client/@tanstack/react-query.gen"
 import ActionsMenu from "../../components/Common/ActionsMenu"
 import Navbar from "../../components/Common/Navbar"
+import { RouteQueryErrorBoundary } from "../../components/Common/RouteQueryErrorBoundary"
 import AddGroup from "../../components/Groups/AddGroup"
 
 export const Route = createFileRoute("/_layout/groups")({
@@ -139,13 +139,7 @@ function GroupTableBody() {
 
 function GroupTable() {
   return (
-    <ErrorBoundary
-      fallbackRender={({ error }) => (
-        <div className="rounded-lg border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
-          Something went wrong: {error.message}
-        </div>
-      )}
-    >
+    <RouteQueryErrorBoundary title="Couldn't load groups">
       <Suspense
         fallback={
           <div className="flex flex-col gap-2">
@@ -157,7 +151,7 @@ function GroupTable() {
       >
         <GroupTableBody />
       </Suspense>
-    </ErrorBoundary>
+    </RouteQueryErrorBoundary>
   )
 }
 
