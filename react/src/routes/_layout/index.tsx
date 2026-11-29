@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { Suspense } from "react"
-import { ErrorBoundary } from "react-error-boundary"
+import { RouteQueryErrorBoundary } from "../../components/Common/RouteQueryErrorBoundary"
 import { HomeDashboard } from "../../components/Home/HomeDashboard"
 
 export const Route = createFileRoute("/_layout/")({
@@ -29,19 +29,14 @@ function HomeSkeleton() {
 function Dashboard() {
   return (
     <div className="w-full">
-      <ErrorBoundary
-        fallbackRender={({ error }) => (
-          <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">
-            <div className="rounded-lg border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
-              Something went wrong: {error.message}
-            </div>
-          </div>
-        )}
+      <RouteQueryErrorBoundary
+        title="Couldn't load home"
+        fallbackWrapperClassName="mx-auto w-full max-w-5xl px-4 py-8 md:px-8"
       >
         <Suspense fallback={<HomeSkeleton />}>
           <HomeDashboard />
         </Suspense>
-      </ErrorBoundary>
+      </RouteQueryErrorBoundary>
     </div>
   )
 }

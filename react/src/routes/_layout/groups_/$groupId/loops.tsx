@@ -7,6 +7,7 @@ import {
   listLettersLettersLettersGetOptions,
   readGroupPartiesGroupGroupApiIdGetOptions,
 } from "../../../../client/@tanstack/react-query.gen"
+import { RouteQueryErrorBoundary } from "../../../../components/Common/RouteQueryErrorBoundary"
 import { DocumentsGrid } from "../../../../components/Document/DocumentsGrid"
 import { GroupKeyValuesTable } from "../../../../components/GroupKeyValues/GroupKeyValuesTable"
 import { AdhocLoopsTab } from "../../../../components/Loops/AdhocLoopsTab"
@@ -186,14 +187,20 @@ function LoopsContentLoader() {
 function LoopsContent() {
   const groupId = Route.useParams().groupId
   return (
-    <Suspense
-      fallback={
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      }
+    <RouteQueryErrorBoundary
+      title="Couldn't load group"
+      fallbackWrapperClassName="mx-auto w-full max-w-5xl px-4 py-8 md:px-8"
+      resetKeys={[groupId]}
     >
-      <LoopsContentLoader key={groupId} />
-    </Suspense>
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        }
+      >
+        <LoopsContentLoader key={groupId} />
+      </Suspense>
+    </RouteQueryErrorBoundary>
   )
 }

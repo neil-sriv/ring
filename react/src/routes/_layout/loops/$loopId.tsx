@@ -2,13 +2,13 @@ import { Button } from "@/components/ui/button"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, createFileRoute } from "@tanstack/react-router"
 import { Suspense, useState } from "react"
-import { ErrorBoundary } from "react-error-boundary"
 import type { PublicLetter } from "../../../client"
 import {
   readGroupPartiesGroupGroupApiIdGetOptions,
   readLetterLettersLetterLetterApiIdGetOptions,
   readUserMePartiesMeGetOptions,
 } from "../../../client/@tanstack/react-query.gen"
+import { RouteQueryErrorBoundary } from "../../../components/Common/RouteQueryErrorBoundary"
 import DraftLoop from "../../../components/Loops/DraftLoop"
 import EditLetter from "../../../components/Loops/EditLoop"
 import { LoopQuestionActions } from "../../../components/Loops/LoopQuestionActions"
@@ -154,15 +154,10 @@ function Issue() {
   const { loopId } = Route.useParams()
   return (
     <div key={loopId} className="w-full">
-      <ErrorBoundary
-        fallbackRender={({ error }) => (
-          <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8">
-            <h2 className="font-display text-lg font-medium">Error</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {error.message}
-            </p>
-          </div>
-        )}
+      <RouteQueryErrorBoundary
+        title="Couldn't load loop"
+        fallbackWrapperClassName="mx-auto w-full max-w-3xl px-4 py-8 md:px-8"
+        resetKeys={[loopId]}
       >
         <Suspense
           fallback={
@@ -173,7 +168,7 @@ function Issue() {
         >
           <IssueContent />
         </Suspense>
-      </ErrorBoundary>
+      </RouteQueryErrorBoundary>
     </div>
   )
 }

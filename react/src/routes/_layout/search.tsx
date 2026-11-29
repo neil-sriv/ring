@@ -340,9 +340,36 @@ function SearchContent() {
       )}
 
       {hasSubmittedSearch && !isPending && isError && !isFetchNextPageError && (
-        <div className="mt-6 text-sm text-destructive">
-          Search failed
-          {error instanceof Error && error.message ? `: ${error.message}` : "."}
+        <div className="mt-6 flex flex-col items-center rounded-lg border border-dashed px-6 py-12 text-center">
+          <SearchX
+            className="h-8 w-8 text-destructive/70"
+            strokeWidth={1.5}
+            aria-hidden
+          />
+          <h3 className="mt-4 font-display text-lg font-medium text-destructive">
+            Search failed
+          </h3>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            {error instanceof Error && error.message
+              ? error.message
+              : "Something went wrong. Please try again."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-6"
+            onClick={() => refetch()}
+            disabled={isFetching}
+          >
+            {isFetching ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
         </div>
       )}
 

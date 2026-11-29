@@ -48,6 +48,7 @@ export default defineConfig({
       "src/route-tests/authForms.timeout.test.tsx",
       "src/route-tests/documentTitle.timeout.test.tsx",
       "src/components/Common/InboxBell.test.tsx",
+      "src/components/Common/RouteErrorFallback.test.tsx",
     ],
     setupFiles: ["./src/test-setup.ts"],
   },

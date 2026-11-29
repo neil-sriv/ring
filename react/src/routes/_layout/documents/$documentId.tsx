@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
@@ -63,7 +64,14 @@ function DocumentContentLoader() {
   const queryClient = useQueryClient()
 
   // Use query data instead of loader data to get real-time updates
-  const { data: document, isLoading: isDocumentLoading } = useQuery({
+  const {
+    data: document,
+    isLoading: isDocumentLoading,
+    isError: isDocumentError,
+    error: documentError,
+    refetch: refetchDocument,
+    isFetching: isDocumentFetching,
+  } = useQuery({
     ...getDocumentEndpointNotebookDocumentsDocumentApiIdGetOptions({
       path: { document_api_id: documentId },
     }),
@@ -135,6 +143,39 @@ function DocumentContentLoader() {
       <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8">
         <div className="flex justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
+  }
+
+  if (isDocumentError && !document) {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8">
+        <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-12 text-center">
+          <h3 className="font-display text-lg font-medium">
+            Couldn't load document
+          </h3>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            {documentError instanceof Error && documentError.message
+              ? documentError.message
+              : "Something went wrong. Please try again."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-6"
+            onClick={() => refetchDocument()}
+            disabled={isDocumentFetching}
+          >
+            {isDocumentFetching ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
         </div>
       </div>
     )
