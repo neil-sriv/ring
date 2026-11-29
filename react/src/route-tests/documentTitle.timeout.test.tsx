@@ -22,6 +22,7 @@ import {
 } from "../client/@tanstack/react-query.gen"
 import { client } from "../client/client.gen"
 import { routeTree } from "../routeTree.gen"
+import { REQUEST_TIMEOUT_MS } from "../util/requestTimeout"
 
 const DOC_ID = "doc_title_1"
 
@@ -151,6 +152,6 @@ describe("document title update timeout", () => {
     }
     expect(call.url).toBe("/notebook/documents/{document_api_id}")
     expect(call.body?.name).toBe("Renamed title")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 })
