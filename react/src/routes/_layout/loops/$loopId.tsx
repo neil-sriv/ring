@@ -157,6 +157,7 @@ function Issue() {
       <RouteQueryErrorBoundary
         title="Couldn't load loop"
         fallbackWrapperClassName="mx-auto w-full max-w-3xl px-4 py-8 md:px-8"
+        resetKeys={[loopId]}
       >
         <Suspense
           fallback={

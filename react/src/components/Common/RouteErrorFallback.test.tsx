@@ -72,4 +72,53 @@ describe("RouteQueryErrorBoundary", () => {
 
     expect(await screen.findByText("ok")).toBeTruthy()
   })
+
+  it("clears the error fallback when resetKeys change", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+
+    function Child({ id }: { id: string }) {
+      const { data } = useSuspenseQuery({
+        queryKey: ["route-error-reset-keys", id],
+        queryFn: async () => {
+          if (id === "fail") {
+            throw new Error("first group failed")
+          }
+          return `loaded ${id}`
+        },
+      })
+      return <div>{data}</div>
+    }
+
+    function Tree({ id }: { id: string }) {
+      return (
+        <RouteQueryErrorBoundary title="Couldn't load group" resetKeys={[id]}>
+          <Suspense fallback={<div>Loading...</div>}>
+            <Child id={id} />
+          </Suspense>
+        </RouteQueryErrorBoundary>
+      )
+    }
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <Tree id="fail" />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText("Couldn't load group")).toBeTruthy()
+    expect(screen.getByText("first group failed")).toBeTruthy()
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <Tree id="ok" />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText("loaded ok")).toBeTruthy()
+    expect(screen.queryByText("Couldn't load group")).toBeNull()
+  })
 })

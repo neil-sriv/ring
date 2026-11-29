@@ -9,6 +9,13 @@ interface RouteQueryErrorBoundaryProps {
   title?: string
   /** Optional wrapper around the fallback (e.g. page padding). */
   fallbackWrapperClassName?: string
+  /**
+   * When these values change, drop the error fallback and remount children.
+   * A key on a Suspense child only remounts while the boundary is not
+   * already showing the fallback, so param-driven routes must pass the
+   * route param here (e.g. `$groupId`, `$loopId`).
+   */
+  resetKeys?: unknown[]
 }
 
 /**
@@ -20,12 +27,14 @@ export function RouteQueryErrorBoundary({
   children,
   title,
   fallbackWrapperClassName,
+  resetKeys,
 }: RouteQueryErrorBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
           onReset={reset}
+          resetKeys={resetKeys}
           fallbackRender={({ error, resetErrorBoundary }) => {
             const fallback = (
               <RouteErrorFallback
