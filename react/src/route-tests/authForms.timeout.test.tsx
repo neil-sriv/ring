@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { client } from "../client/client.gen"
 import { routeTree } from "../routeTree.gen"
+import { REQUEST_TIMEOUT_MS } from "../util/requestTimeout"
 
 function ok(data: unknown) {
   return {
@@ -126,7 +127,7 @@ describe("auth form request timeouts", () => {
       return request.url === "/login/access-token"
     })?.[0] as { timeout?: number; body?: { username?: string } }
 
-    expect(loginCall.timeout).toBe(20_000)
+    expect(loginCall.timeout).toBe(REQUEST_TIMEOUT_MS)
     expect(loginCall.body?.username).toBe("ada@example.com")
   })
 
@@ -211,7 +212,7 @@ describe("auth form request timeouts", () => {
     }
     expect(call.url).toBe("/parties/register/{token}")
     expect(call.path?.token).toBe("tok_invite")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 
   it("requests a password reset with a finite request timeout", async () => {
@@ -239,7 +240,7 @@ describe("auth form request timeouts", () => {
     }
     expect(call.url).toBe("/reset-password:request/{email}")
     expect(call.path?.email).toBe("ada@example.com")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
     expect(await screen.findByText("Check your email.")).toBeTruthy()
   })
 
@@ -273,6 +274,6 @@ describe("auth form request timeouts", () => {
     }
     expect(call.url).toBe("/reset-password/{token}")
     expect(call.path?.token).toBe("tok_reset")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 })

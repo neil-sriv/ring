@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { InboxItemResponse } from "../../client"
 import { client } from "../../client/client.gen"
+import { REQUEST_TIMEOUT_MS } from "../../util/requestTimeout"
 import { InboxBell } from "./InboxBell"
 
 const navigate = vi.fn()
@@ -127,7 +128,7 @@ describe("InboxBell mark actions", () => {
       timeout?: number
     }
     expect(call.url).toBe("/notifications/inbox/read-all")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 
   it("marks one item read with a finite request timeout then navigates", async () => {
@@ -155,7 +156,7 @@ describe("InboxBell mark actions", () => {
     }
     expect(call.url).toBe("/notifications/inbox/{inbox_api_id}/read")
     expect(call.path?.inbox_api_id).toBe("inbx_1")
-    expect(call.timeout).toBe(20_000)
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith({
         to: "/loops/$loopId",
