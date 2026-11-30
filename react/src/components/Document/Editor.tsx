@@ -39,7 +39,7 @@ import {
   Undo,
 } from "lucide-react"
 import type React from "react"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { WebsocketProvider } from "y-websocket"
 import * as Y from "yjs"
 
@@ -387,14 +387,20 @@ type CollabSession = {
  * A new docId keeps returning null until that document's session exists.
  * The effect cleanup that drops the previous session runs after render, so
  * without this check the next editor would mount on the previous Y.Doc.
+ *
+ * Manual Reconnect calls disconnect()+connect() on the live provider so the
+ * Y.Doc (and unsynced local edits) survive while skipping y-websocket's
+ * pending backoff wait. disconnect() schedules a setupWS tick that no-ops
+ * because shouldConnect is false until connect() runs immediately after.
  */
 function useCollabSession(
   docId: string,
   onConnectionChange?: (status: NotebookWsStatus) => void,
-): CollabSession | null {
+): { session: CollabSession | null; reconnect: () => void } {
   const [session, setSession] = useState<CollabSession | null>(null)
   const onConnectionChangeRef = useRef(onConnectionChange)
   onConnectionChangeRef.current = onConnectionChange
+  const providerRef = useRef<WebsocketProvider | null>(null)
 
   useEffect(() => {
     const accessToken = localStorage.getItem("access_token") ?? ""
@@ -405,6 +411,7 @@ function useCollabSession(
       ydoc,
       { params: { token: accessToken } },
     )
+    providerRef.current = provider
 
     let hasConnectedOnce = false
     onConnectionChangeRef.current?.("connecting")
@@ -421,13 +428,28 @@ function useCollabSession(
 
     setSession({ docId, ydoc, provider })
     return () => {
+      providerRef.current = null
       setSession(null)
       provider.destroy()
       ydoc.destroy()
     }
   }, [docId])
 
-  return session?.docId === docId ? session : null
+  const reconnect = useCallback(() => {
+    const provider = providerRef.current
+    if (!provider) {
+      return
+    }
+    // Drop any in-flight socket and clear backoff, then open immediately.
+    provider.disconnect()
+    provider.wsUnsuccessfulReconnects = 0
+    provider.connect()
+  }, [])
+
+  return {
+    session: session?.docId === docId ? session : null,
+    reconnect,
+  }
 }
 
 export const CollabEditor: React.FC<{
@@ -436,6 +458,8 @@ export const CollabEditor: React.FC<{
   onSavingChange?: (isSaving: boolean) => void
   onEditingChange?: (isEditing: boolean) => void
   onConnectionChange?: (status: NotebookWsStatus) => void
+  /** Registers a force-reconnect callback for the document status badge. */
+  onReconnectReady?: (reconnect: (() => void) | null) => void
   /** Fired when the HTML content projection PUT fails (network or non-OK). */
   onSyncError?: () => void
 }> = ({
@@ -444,9 +468,19 @@ export const CollabEditor: React.FC<{
   onSavingChange,
   onEditingChange,
   onConnectionChange,
+  onReconnectReady,
   onSyncError,
 }) => {
-  const session = useCollabSession(docId, onConnectionChange)
+  const { session, reconnect } = useCollabSession(docId, onConnectionChange)
+  const onReconnectReadyRef = useRef(onReconnectReady)
+  onReconnectReadyRef.current = onReconnectReady
+
+  useEffect(() => {
+    onReconnectReadyRef.current?.(reconnect)
+    return () => {
+      onReconnectReadyRef.current?.(null)
+    }
+  }, [reconnect])
 
   if (!session || session.docId !== docId) {
     return (
