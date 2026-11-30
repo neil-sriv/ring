@@ -59,9 +59,14 @@ function DocumentContentLoader() {
   const [isEditing, setIsEditing] = useState(false)
   const [hasSyncError, setHasSyncError] = useState(false)
   const [wsStatus, setWsStatus] = useState<NotebookWsStatus>("connecting")
+  const reconnectRef = useRef<(() => void) | null>(null)
   const savingStartTimeRef = useRef<number | null>(null)
   const lastSyncErrorToastAtRef = useRef(0)
   const queryClient = useQueryClient()
+
+  const handleReconnectReady = (reconnect: (() => void) | null) => {
+    reconnectRef.current = reconnect
+  }
 
   // Use query data instead of loader data to get real-time updates
   const {
@@ -216,6 +221,15 @@ function DocumentContentLoader() {
               <>
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-warning" />
                 <span className="text-warning">Reconnecting...</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs text-warning hover:bg-warning/10 hover:text-warning"
+                  onClick={() => reconnectRef.current?.()}
+                >
+                  Reconnect
+                </Button>
               </>
             ) : isConnecting ? (
               <>
@@ -260,6 +274,7 @@ function DocumentContentLoader() {
             onSavingChange={handleSavingChange}
             onEditingChange={setIsEditing}
             onConnectionChange={setWsStatus}
+            onReconnectReady={handleReconnectReady}
             onSyncError={handleSyncError}
           />
         </Suspense>

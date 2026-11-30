@@ -18,7 +18,13 @@ type RecordedProvider = {
   destroyed: boolean
   text: string
   fragmentAtDestroy: string
+  wsUnsuccessfulReconnects: number
+  connectCount: number
+  disconnectCount: number
   listenerCount: (event: string) => number
+  emit: (event: string, payload?: { status: string }) => void
+  disconnect: () => void
+  connect: () => void
 }
 
 const harness = vi.hoisted(() => {
@@ -75,8 +81,14 @@ vi.mock("y-websocket", () => {
     destroyed = false
     text = ""
     fragmentAtDestroy = ""
+    wsUnsuccessfulReconnects = 0
+    connectCount = 0
+    disconnectCount = 0
     awareness: FakeAwareness
-    private listeners = new Map<string, Set<() => void>>()
+    private listeners = new Map<
+      string,
+      Set<(payload?: { status: string }) => void>
+    >()
     private onDocUpdate: () => void
 
     constructor(serverUrl: string, docName: string, doc: Doc) {
@@ -95,14 +107,33 @@ vi.mock("y-websocket", () => {
       return this.listeners.get(event)?.size ?? 0
     }
 
-    on(event: string, callback: () => void) {
-      const callbacks = this.listeners.get(event) ?? new Set<() => void>()
+    on(event: string, callback: (payload?: { status: string }) => void) {
+      const callbacks =
+        this.listeners.get(event) ??
+        new Set<(payload?: { status: string }) => void>()
       callbacks.add(callback)
       this.listeners.set(event, callbacks)
     }
 
-    off(event: string, callback: () => void) {
+    off(event: string, callback: (payload?: { status: string }) => void) {
       this.listeners.get(event)?.delete(callback)
+    }
+
+    emit(event: string, payload?: { status: string }) {
+      for (const callback of this.listeners.get(event) ?? []) {
+        callback(payload)
+      }
+    }
+
+    disconnect() {
+      this.disconnectCount += 1
+      this.emit("status", { status: "disconnected" })
+    }
+
+    connect() {
+      this.connectCount += 1
+      this.emit("status", { status: "connecting" })
+      this.emit("status", { status: "connected" })
     }
 
     destroy() {
@@ -267,6 +298,55 @@ describe("CollabEditor document switches", () => {
     expect(providerB.listenerCount("sync")).toBeGreaterThan(0)
     expect(providerA.fragmentAtDestroy).not.toContain("Hello from B")
     expect(providerA.destroyed).toBe(true)
+  })
+
+  it("force-reconnects the live provider without destroying the Y.Doc", async () => {
+    let reconnect: (() => void) | null = null
+    const statuses: string[] = []
+    const client = createQueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <CollabEditor
+          docId="doc_reconnect"
+          onConnectionChange={(status) => {
+            statuses.push(status)
+          }}
+          onReconnectReady={(fn) => {
+            reconnect = fn
+          }}
+        />
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => {
+      expect(providerFor("doc_reconnect")).toBeDefined()
+      expect(reconnect).not.toBeNull()
+    })
+
+    const provider = providerFor("doc_reconnect")
+    if (!provider) {
+      throw new Error("missing provider for doc_reconnect")
+    }
+
+    act(() => {
+      provider.emit("status", { status: "connected" })
+    })
+    expect(statuses).toContain("connected")
+
+    provider.wsUnsuccessfulReconnects = 4
+    const ydocBefore = provider.doc
+
+    act(() => {
+      reconnect?.()
+    })
+
+    expect(provider.disconnectCount).toBe(1)
+    expect(provider.connectCount).toBe(1)
+    expect(provider.wsUnsuccessfulReconnects).toBe(0)
+    expect(provider.destroyed).toBe(false)
+    expect(provider.doc).toBe(ydocBefore)
+    expect(statuses).toContain("reconnecting")
+    expect(statuses.at(-1)).toBe("connected")
   })
 
   it("flushes the pending HTML save once, to the document that was edited, on unmount", async () => {
