@@ -215,6 +215,22 @@ function SearchContent() {
   const showInitialLoading = hasSubmittedSearch && isPending
   const hasEmptyResults =
     hasSubmittedSearch && !isPending && !isError && !hasResults
+  const hasActiveFilters =
+    selectedTypes.length > 0 ||
+    Boolean(group) ||
+    Boolean(responder) ||
+    activeSort !== "relevance"
+
+  const clearFilters = () => {
+    setSelectedTypes([])
+    navigate({
+      to: "/search",
+      search: {
+        ...(q ? { q } : {}),
+      },
+      replace: true,
+    })
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8">
@@ -378,14 +394,23 @@ function SearchContent() {
           <SearchX
             className="h-8 w-8 text-muted-foreground/60"
             strokeWidth={1.5}
+            aria-hidden
           />
           <h3 className="mt-4 font-display text-lg font-medium">No results</h3>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             No results found for "{submittedQuery}"
-            {selectedTypes.length > 0 || group || responder
-              ? " with the selected filters."
-              : "."}
+            {hasActiveFilters ? " with the selected filters." : "."}
           </p>
+          {hasActiveFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-6"
+              onClick={clearFilters}
+            >
+              Clear filters
+            </Button>
+          )}
         </div>
       )}
 
