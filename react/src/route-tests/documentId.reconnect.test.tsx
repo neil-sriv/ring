@@ -33,31 +33,25 @@ const harness = vi.hoisted(() => {
   }
 })
 
-vi.mock("../components/Document/Editor", async () => {
-  const actual = await vi.importActual<
-    typeof import("../components/Document/Editor")
-  >("../components/Document/Editor")
-  return {
-    ...actual,
-    CollabEditor: ({
-      onConnectionChange,
-      onReconnectReady,
-    }: {
-      onConnectionChange?: (status: NotebookWsStatus) => void
-      onReconnectReady?: (reconnect: (() => void) | null) => void
-    }) => {
-      useEffect(() => {
-        onConnectionChange?.("connected")
-        onConnectionChange?.("reconnecting")
-        onReconnectReady?.(harness.reconnect)
-        return () => {
-          onReconnectReady?.(null)
-        }
-      }, [onConnectionChange, onReconnectReady])
-      return <div>fake editor</div>
-    },
-  }
-})
+vi.mock("../components/Document/Editor", () => ({
+  CollabEditor: ({
+    onConnectionChange,
+    onReconnectReady,
+  }: {
+    onConnectionChange?: (status: NotebookWsStatus) => void
+    onReconnectReady?: (reconnect: (() => void) | null) => void
+  }) => {
+    useEffect(() => {
+      onConnectionChange?.("connected")
+      onConnectionChange?.("reconnecting")
+      onReconnectReady?.(harness.reconnect)
+      return () => {
+        onReconnectReady?.(null)
+      }
+    }, [onConnectionChange, onReconnectReady])
+    return <div>fake editor</div>
+  },
+}))
 
 const currentUser = {
   email: "ada@example.com",
