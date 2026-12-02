@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { UserLinked } from "../../client"
@@ -79,7 +73,7 @@ afterEach(() => {
 describe("CommandPalette search retry", () => {
   it("shows Retry after search fails and recovers on click", async () => {
     let failSearch = true
-    const get = vi.spyOn(client, "get").mockImplementation(async (options) => {
+    const get = vi.spyOn(client, "get").mockImplementation((async (options) => {
       const url = (options as { url?: string }).url ?? ""
       if (url.includes("/parties/me")) {
         return ok(currentUser)
@@ -102,7 +96,7 @@ describe("CommandPalette search retry", () => {
         })
       }
       throw new Error(`unexpected GET ${url}`)
-    })
+    }) as typeof client.get)
 
     renderPalette()
 
@@ -127,7 +121,7 @@ describe("CommandPalette search retry", () => {
   })
 
   it("shows Retry beside static matches when search fails", async () => {
-    vi.spyOn(client, "get").mockImplementation(async (options) => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
       const url = (options as { url?: string }).url ?? ""
       if (url.includes("/parties/me")) {
         return ok(currentUser)
@@ -136,7 +130,7 @@ describe("CommandPalette search retry", () => {
         throw new Error("search unavailable")
       }
       throw new Error(`unexpected GET ${url}`)
-    })
+    }) as typeof client.get)
 
     renderPalette()
 
