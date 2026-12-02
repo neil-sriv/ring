@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -144,6 +145,7 @@ export function CommandPalette({
     data: searchData,
     isFetching: searchFetching,
     isError: searchFailed,
+    refetch: refetchSearch,
   } = useQuery({
     ...performSearchSearchSearchGetOptions({
       query: {
@@ -157,6 +159,11 @@ export function CommandPalette({
 
   const searchLoading =
     searchActive && (debouncedQuery !== trimmedQuery || searchFetching)
+
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  // Gate on debounce equality so a prior query's error never sticks under new input.
+  const showSearchRetry =
+    searchActive && searchFailed && debouncedQuery === trimmedQuery
 
   const staticEntries = useMemo<PaletteEntry[]>(() => {
     const pageEntries: PaletteEntry[] = [
@@ -402,11 +409,11 @@ export function CommandPalette({
     if (sectionedEntries.length > 0) {
       return null
     }
+    if (showSearchRetry) {
+      return searchFetching ? "Retrying search…" : "Search failed."
+    }
     if (searchLoading) {
       return "Searching…"
-    }
-    if (searchActive && searchFailed) {
-      return "Search failed. Try again in a moment."
     }
     if (activeTab === "letters" && !searchActive) {
       return "Type at least two characters to search letters, questions, and responses."
@@ -499,19 +506,69 @@ export function CommandPalette({
             className="h-[min(24rem,55dvh)] overflow-y-auto p-2"
           >
             {emptyMessage ? (
-              <div className="flex items-center justify-center gap-2 px-3 py-6 text-center text-sm text-muted-foreground">
-                {searchLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                <p>{emptyMessage}</p>
+              <div className="flex flex-col items-center justify-center gap-3 px-3 py-6 text-center text-sm text-muted-foreground">
+                <div className="flex items-center justify-center gap-2">
+                  {searchLoading && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  <p>{emptyMessage}</p>
+                </div>
+                {showSearchRetry && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      void refetchSearch()
+                    }}
+                    disabled={searchFetching}
+                  >
+                    {searchFetching ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Retrying...
+                      </>
+                    ) : (
+                      "Retry"
+                    )}
+                  </Button>
+                )}
               </div>
             ) : (
-              sectionedEntries.map(({ section, entries }) => (
-                <div key={section} className="mb-2 last:mb-0">
-                  <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-                    {section}
-                  </p>
-                  {entries.map((entry) => renderEntry(entry))}
-                </div>
-              ))
+              <>
+                {showSearchRetry && (
+                  <div className="mb-2 flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-xs text-muted-foreground">
+                    <span>Search failed.</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7"
+                      onClick={() => {
+                        void refetchSearch()
+                      }}
+                      disabled={searchFetching}
+                    >
+                      {searchFetching ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          Retrying...
+                        </>
+                      ) : (
+                        "Retry"
+                      )}
+                    </Button>
+                  </div>
+                )}
+                {sectionedEntries.map(({ section, entries }) => (
+                  <div key={section} className="mb-2 last:mb-0">
+                    <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                      {section}
+                    </p>
+                    {entries.map((entry) => renderEntry(entry))}
+                  </div>
+                ))}
+              </>
             )}
           </div>
           {handoffEntry && (
