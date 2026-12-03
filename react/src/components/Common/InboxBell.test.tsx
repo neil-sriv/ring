@@ -104,6 +104,65 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe("InboxBell list load", () => {
+  it("shows Retry after list fails and recovers on click", async () => {
+    let listCalls = 0
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string }
+      const url = request.url ?? ""
+      if (url.includes("/unread-count")) {
+        return ok({ unread_count: 1 })
+      }
+      if (url.includes("/notifications/inbox")) {
+        listCalls += 1
+        if (listCalls === 1) {
+          throw serverError("inbox list down")
+        }
+        return ok([unreadItem])
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    render(<InboxHarness />)
+    await openInbox()
+
+    expect(await screen.findByText("Couldn't load notifications")).toBeTruthy()
+    expect(screen.queryByText("No notifications yet")).toBeNull()
+    expect(screen.queryByRole("button", { name: /Loop ready/i })).toBeNull()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
+
+    expect(
+      await screen.findByRole("button", { name: /Loop ready/i }),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load notifications")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+  })
+
+  it("still shows empty copy when the list succeeds with no items", async () => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string }
+      const url = request.url ?? ""
+      if (url.includes("/unread-count")) {
+        return ok({ unread_count: 0 })
+      }
+      if (url.includes("/notifications/inbox")) {
+        return ok([])
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    render(<InboxHarness />)
+    const trigger = await screen.findByRole("button", { name: "Inbox" })
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: "Enter", code: "Enter", charCode: 13 })
+    fireEvent.keyUp(trigger, { key: "Enter", code: "Enter", charCode: 13 })
+
+    expect(await screen.findByText("No notifications yet")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+  })
+})
+
 describe("InboxBell mark actions", () => {
   it("marks all read with a finite request timeout", async () => {
     installGets()
