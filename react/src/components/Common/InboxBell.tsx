@@ -50,12 +50,20 @@ export function InboxBell() {
     ...countOptions,
     refetchInterval: 60_000,
   })
-  const { data: items, isLoading } = useQuery({
+  const {
+    data: items,
+    isLoading,
+    isError: listFailed,
+    isFetching: listFetching,
+    refetch: refetchList,
+  } = useQuery({
     ...listOptions,
     enabled: open,
   })
   const inboxItems = Array.isArray(items) ? items : []
   const unreadCount = unread?.unread_count ?? 0
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  const showListRetry = listFailed
 
   function refreshInbox() {
     void queryClient.invalidateQueries({
@@ -168,7 +176,56 @@ export function InboxBell() {
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             </div>
           )}
-          {!isLoading && inboxItems.length === 0 && (
+          {!isLoading && showListRetry && inboxItems.length === 0 && (
+            <div className="flex flex-col items-center gap-3 px-3 py-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Couldn't load notifications
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void refetchList()
+                }}
+                disabled={listFetching}
+              >
+                {listFetching ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Retrying...
+                  </>
+                ) : (
+                  "Retry"
+                )}
+              </Button>
+            </div>
+          )}
+          {!isLoading && showListRetry && inboxItems.length > 0 && (
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span>Couldn't load notifications.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7"
+                onClick={() => {
+                  void refetchList()
+                }}
+                disabled={listFetching}
+              >
+                {listFetching ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Retrying...
+                  </>
+                ) : (
+                  "Retry"
+                )}
+              </Button>
+            </div>
+          )}
+          {!isLoading && !showListRetry && inboxItems.length === 0 && (
             <p className="px-3 py-8 text-center text-sm text-muted-foreground">
               No notifications yet
             </p>
