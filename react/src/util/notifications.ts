@@ -5,6 +5,7 @@ import {
 } from "../client"
 import { formatApiErrorDetail } from "./misc"
 import { pushOfferCopy, pushOfferKind, readPushClientFacts } from "./pushOffer"
+import { REQUEST_TIMEOUT_MS } from "./requestTimeout"
 
 export type SubscribeToPushResult =
   | { ok: true }
@@ -126,6 +127,8 @@ export async function subscribeToPush(
         keys,
         user_api_identifier: user_api_id,
       },
+      // Axios timeout defaults to 0; without this, enable-push stays pending.
+      timeout: REQUEST_TIMEOUT_MS,
       throwOnError: true,
     })
     return { ok: true }

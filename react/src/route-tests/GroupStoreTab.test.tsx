@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { readGroupKeyValuesPartiesGroupGroupApiIdKeyValueGetQueryKey } from "../client/@tanstack/react-query.gen"
 import { client } from "../client/client.gen"
 import { GroupStoreTab } from "../routes/_layout/groups_/$groupId/loops"
+import { REQUEST_TIMEOUT_MS } from "../util/requestTimeout"
 
 const GROUP_A = "grp_a"
 const GROUP_B = "grp_b"
@@ -215,6 +216,10 @@ describe("GroupStoreTab", () => {
     expect(putTargets()).toEqual([
       { groupApiId: GROUP_B, keyValues: { b: 2, edited: true } },
     ])
+    const putCall = vi.mocked(client.put).mock.calls[0]?.[0] as {
+      timeout?: number
+    }
+    expect(putCall.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 
   it("merges the remaining snapshot, then bulk-deletes the removed key", async () => {
@@ -242,5 +247,13 @@ describe("GroupStoreTab", () => {
     const putOrder = vi.mocked(client.put).mock.invocationCallOrder[0]
     const postOrder = vi.mocked(client.post).mock.invocationCallOrder[0]
     expect(putOrder).toBeLessThan(postOrder)
+    const putCall = vi.mocked(client.put).mock.calls[0]?.[0] as {
+      timeout?: number
+    }
+    const postCall = vi.mocked(client.post).mock.calls[0]?.[0] as {
+      timeout?: number
+    }
+    expect(putCall.timeout).toBe(REQUEST_TIMEOUT_MS)
+    expect(postCall.timeout).toBe(REQUEST_TIMEOUT_MS)
   })
 })

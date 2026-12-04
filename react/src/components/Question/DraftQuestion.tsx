@@ -41,6 +41,10 @@ import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
 import {
+  REQUEST_TIMEOUT_MS,
+  UPLOAD_REQUEST_TIMEOUT_MS,
+} from "../../util/requestTimeout"
+import {
   S3Image,
   S3Video,
   SingleUploadImage,
@@ -473,6 +477,8 @@ function DraftQuestion({
           response_text: responseText,
           participant_api_identifier: currentUser.api_identifier,
         },
+        // Hung upserts left "Saving..." forever (axios timeout defaults to 0).
+        timeout: REQUEST_TIMEOUT_MS,
         throwOnError: true,
       })
 
@@ -568,6 +574,7 @@ function DraftQuestion({
         body: {
           response_image: file,
         },
+        timeout: UPLOAD_REQUEST_TIMEOUT_MS,
         throwOnError: true,
       })
       queryClient.invalidateQueries({
@@ -623,6 +630,7 @@ function DraftQuestion({
         query: {
           s3_url: s3Url,
         },
+        timeout: REQUEST_TIMEOUT_MS,
         throwOnError: true,
       })
 

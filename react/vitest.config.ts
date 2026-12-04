@@ -18,6 +18,8 @@ export default defineConfig({
       "src/components/Loops/LoopQuestionActions.test.tsx",
       "src/components/Loops/LoopReplyTracker.test.tsx",
       "src/components/Loops/SendLetterNow.test.tsx",
+      "src/components/Loops/useReorderLetterQuestions.test.tsx",
+      "src/util/notifications.timeout.test.ts",
       "src/components/Admin/AddUser.test.tsx",
       "src/components/Admin/EditUser.test.tsx",
       "src/components/Admin/ImpersonateUser.test.tsx",
