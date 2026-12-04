@@ -15,6 +15,7 @@ import {
   movedQuestionIds,
   withQuestionPositions,
 } from "../../util/questionOrder"
+import { REQUEST_TIMEOUT_MS } from "../../util/requestTimeout"
 
 export function useReorderLetterQuestions(loopApiId: string) {
   const queryClient = useQueryClient()
@@ -59,6 +60,9 @@ export function useReorderLetterQuestions(loopApiId: string) {
           await reorderQuestionsLettersLetterLetterApiIdReorderQuestionsPost({
             path: { letter_api_id: loopApiId },
             body: { question_api_identifiers: nextIds },
+            // Axios timeout defaults to 0; without this, pending stays true
+            // and move buttons stay disabled after a hung reorder.
+            timeout: REQUEST_TIMEOUT_MS,
             throwOnError: true,
           })
         queryClient.setQueryData(letterQueryKey, data)

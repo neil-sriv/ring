@@ -18,6 +18,7 @@ import type {
 } from "../../client"
 import { readUserMePartiesMeGetQueryKey } from "../../client/@tanstack/react-query.gen"
 import { client } from "../../client/client.gen"
+import { REQUEST_TIMEOUT_MS } from "../../util/requestTimeout"
 import DraftQuestion from "./DraftQuestion"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -290,6 +291,75 @@ describe("DraftQuestion delete", () => {
           .disabled,
       ).toBe(false)
     })
+  })
+})
+
+describe("DraftQuestion upsert timeout", () => {
+  it("submits answer upsert with a finite request timeout", async () => {
+    const post = vi.spyOn(client, "post").mockResolvedValue({
+      data: {
+        ...question(me),
+        responses: [
+          {
+            response_text: "Hello",
+            api_identifier: "resp_new",
+            created_at: "2026-11-02T00:00:00.000Z",
+            participant: me,
+            images: [],
+          },
+        ],
+      },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    } as Awaited<ReturnType<typeof client.post>>)
+
+    renderQuestion({ letterStatus: "IN_PROGRESS", readOnly: false })
+    fireEvent.change(screen.getByPlaceholderText("Type your response..."), {
+      target: { value: "Hello" },
+    })
+
+    await waitFor(
+      () => {
+        expect(post).toHaveBeenCalled()
+      },
+      { timeout: 3000 },
+    )
+
+    const call = post.mock.calls[0]?.[0] as {
+      timeout?: number
+      url?: string
+    }
+    expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
+    expect(call.url).toBe(
+      "/questions/question/{question_api_id}:upsert_response",
+    )
+    expect(await screen.findByText("Saved")).toBeTruthy()
+  })
+
+  it("clears Saving... after an upsert timeout error", async () => {
+    const timeoutError = new AxiosError(
+      "timeout of 8000ms exceeded",
+      AxiosError.ECONNABORTED,
+    )
+    const post = vi.spyOn(client, "post").mockRejectedValue(timeoutError)
+
+    renderQuestion({ letterStatus: "IN_PROGRESS", readOnly: false })
+    fireEvent.change(screen.getByPlaceholderText("Type your response..."), {
+      target: { value: "Stuck" },
+    })
+
+    await waitFor(
+      () => {
+        expect(post).toHaveBeenCalled()
+      },
+      { timeout: 3000 },
+    )
+    expect(await screen.findByText("Failed to save answer.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't save")).toBeTruthy()
+    expect(screen.queryByPlaceholderText("Saving...")).toBeNull()
+    expect(screen.getByPlaceholderText("Type your response...")).toBeTruthy()
   })
 })
 

@@ -11,6 +11,7 @@ import {
 import useCustomToast from "../../hooks/useCustomToast"
 import { useDebouncedFlush } from "../../hooks/useDebouncedFlush"
 import { formatApiErrorDetail } from "../../util/misc"
+import { REQUEST_TIMEOUT_MS } from "../../util/requestTimeout"
 
 const ReactJson = lazy(() => import("@microlink/react-json-view"))
 
@@ -133,6 +134,8 @@ export function GroupKeyValuesTable({
       await fullReplaceGroupKeyValuesPartiesGroupGroupApiIdKeyValuePut({
         path: { group_api_id: body.groupApiId },
         body: { key_values: body.next },
+        // Axios timeout defaults to 0; hung saves leave "Saving..." forever.
+        timeout: REQUEST_TIMEOUT_MS,
         throwOnError: true,
       })
       if (body.removed.length === 0) {
@@ -147,6 +150,7 @@ export function GroupKeyValuesTable({
               operation: "delete",
             })),
           },
+          timeout: REQUEST_TIMEOUT_MS,
           throwOnError: true,
         },
       )
