@@ -1,5 +1,4 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
-import { Loader2 } from "lucide-react"
 import { useEffect } from "react"
 
 import { useQuery } from "@tanstack/react-query"
@@ -55,7 +54,6 @@ function Layout() {
     ...readUserMePartiesMeGetOptions(),
   })
   const userApiId = currentUser?.api_identifier
-  const isLoading = false
 
   useEffect(() => {
     if (!userApiId) {
@@ -81,16 +79,10 @@ function Layout() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar />
-      {isLoading ? (
-        <div className="flex flex-1 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <main className="flex-1 overflow-auto">
-          {userApiId && <PushOfferBanner userApiId={userApiId} />}
-          <Outlet />
-        </main>
-      )}
+      <main className="flex-1 overflow-auto">
+        {userApiId && <PushOfferBanner userApiId={userApiId} />}
+        <Outlet />
+      </main>
       <div className="fixed top-1.5 right-2 z-40 md:top-4 md:right-[calc(4.25rem_+_var(--removed-body-scroll-bar-size,0px))]">
         <InboxBell />
       </div>
