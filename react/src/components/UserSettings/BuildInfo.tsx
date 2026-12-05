@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
+import { Loader2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { readVersionOptions } from "../../client/@tanstack/react-query.gen"
 import {
   GITHUB_COMMIT_URL,
@@ -18,6 +20,8 @@ interface DeployRowProps {
   imageSha?: string | null
   note?: string | null
   error?: string | null
+  onRetry?: () => void
+  isRetrying?: boolean
 }
 
 function DeployRow({
@@ -29,6 +33,8 @@ function DeployRow({
   imageSha,
   note,
   error,
+  onRetry,
+  isRetrying,
 }: DeployRowProps) {
   const age = formatAge(timestamp)
 
@@ -58,6 +64,25 @@ function DeployRow({
           >
             image {shortImageSha(imageSha)}
           </span>
+        ) : null}
+        {onRetry ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7"
+            onClick={onRetry}
+            disabled={isRetrying}
+          >
+            {isRetrying ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
         ) : null}
       </div>
       {timestamp ? (
@@ -100,6 +125,9 @@ const BuildInfo = () => {
     (container) => container.service === "api" || container.name === "ring-api",
   )
   const apiImageSha = apiContainer?.image_digest ?? apiContainer?.image_id
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  const showFrontendRetry = frontend.isError
+  const showApiRetry = api.isError
 
   return (
     <div className="w-full">
@@ -125,6 +153,14 @@ const BuildInfo = () => {
                 ? "loading…"
                 : frontend.error?.message ?? "unknown"
             }
+            onRetry={
+              showFrontendRetry
+                ? () => {
+                    void frontend.refetch()
+                  }
+                : undefined
+            }
+            isRetrying={showFrontendRetry && frontend.isFetching}
           />
           <DeployRow
             label="API"
@@ -135,6 +171,14 @@ const BuildInfo = () => {
             imageSha={apiImageSha}
             note={apiBuild?.subject}
             error={api.isPending ? "loading…" : api.error?.message ?? "unknown"}
+            onRetry={
+              showApiRetry
+                ? () => {
+                    void api.refetch()
+                  }
+                : undefined
+            }
+            isRetrying={showApiRetry && api.isFetching}
           />
         </div>
       </div>

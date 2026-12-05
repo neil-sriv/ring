@@ -23,6 +23,7 @@ export default defineConfig({
       "src/components/Admin/AddUser.test.tsx",
       "src/components/Admin/EditUser.test.tsx",
       "src/components/Admin/ImpersonateUser.test.tsx",
+      "src/components/UserSettings/BuildInfo.test.tsx",
       "src/components/UserSettings/ChangePassword.test.tsx",
       "src/components/UserSettings/DeleteConfirmation.test.tsx",
       "src/components/UserSettings/UserInformation.test.tsx",
