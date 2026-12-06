@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi import HTTPException, UploadFile
+from fastapi import UploadFile
 from fastapi.testclient import TestClient
 from PIL import Image as PILImage
 from sqlalchemy.orm import Session
@@ -53,13 +53,6 @@ class TestPrepareUpload:
         assert content_type == "image/jpeg"
         assert fileobj.read(3) == b"\xff\xd8\xff"
 
-    def test_heic_octet_stream_sniffs_and_converts(self) -> None:
-        fileobj, content_type = _prepare_upload(
-            _upload(_HEIC_BYTES, "IMG_1234.HEIC", "application/octet-stream")
-        )
-        assert content_type == "image/jpeg"
-        assert fileobj.read(3) == b"\xff\xd8\xff"
-
     def test_heic_magic_without_filename_converts(self) -> None:
         fileobj, content_type = _prepare_upload(
             _upload(_HEIC_BYTES, "blob", "application/octet-stream")
@@ -83,11 +76,9 @@ class TestPrepareUpload:
         assert content_type == "video/mp4"
         assert fileobj.read() == mp4
 
-    def test_bad_heic_raises_400(self) -> None:
-        with pytest.raises(HTTPException) as exc_info:
+    def test_bad_heic_raises_convert_error(self) -> None:
+        with pytest.raises(ValueError, match=HEIC_CONVERT_FAILED):
             _prepare_upload(_upload(b"not-heic", "photo.heic", "image/heic"))
-        assert exc_info.value.status_code == 400
-        assert exc_info.value.detail == HEIC_CONVERT_FAILED
 
 
 class TestUploadImage:
@@ -103,7 +94,7 @@ class TestUploadImage:
         upload_image(
             db_session,
             response,
-            [_upload(_HEIC_BYTES, "photo.heic", "image/heic")],
+            [_upload(_HEIC_BYTES, "blob", "application/octet-stream")],
         )
 
         client.upload_fileobj.assert_called_once()

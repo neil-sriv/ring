@@ -13,9 +13,10 @@ from io import BytesIO
 from typing import TYPE_CHECKING, BinaryIO, Sequence
 
 import pillow_heif
-from fastapi import HTTPException, UploadFile
+from fastapi import UploadFile
+from loguru import logger
 from PIL import Image as PILImage
-from PIL import ImageOps
+from PIL import ImageOps, UnidentifiedImageError
 
 from ring.api_identifier import util as api_identifier_crud
 from ring.fastapp.config import get_config
@@ -80,10 +81,9 @@ def _convert_heic_to_jpeg(src: BinaryIO) -> BytesIO:
             )
         out.seek(0)
         return out
-    except Exception as exc:
-        raise HTTPException(
-            status_code=400, detail=HEIC_CONVERT_FAILED
-        ) from exc
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        logger.exception("HEIC to JPEG conversion failed")
+        raise ValueError(HEIC_CONVERT_FAILED) from exc
 
 
 def _prepare_upload(image_file: UploadFile) -> tuple[BinaryIO, str]:
