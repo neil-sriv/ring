@@ -9,9 +9,13 @@ from __future__ import annotations
 import hashlib
 import random
 import string as string_lib
-from typing import TYPE_CHECKING, Sequence
+from io import BytesIO
+from typing import TYPE_CHECKING, BinaryIO, Sequence
 
-from fastapi import UploadFile
+import pillow_heif
+from fastapi import HTTPException, UploadFile
+from PIL import Image as PILImage
+from PIL import ImageOps
 
 from ring.api_identifier import util as api_identifier_crud
 from ring.fastapp.config import get_config
@@ -39,6 +43,57 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from ring.parties.models.user_model import User
+
+pillow_heif.register_heif_opener()
+
+HEIC_CONVERT_FAILED = (
+    "Couldn't convert this HEIC photo to JPEG. "
+    "Please export it as JPEG or PNG and try again."
+)
+
+
+def _is_heic_upload(
+    filename: str | None, content_type: str | None, header: bytes
+) -> bool:
+    declared = (content_type or "").lower()
+    if "video" in declared:
+        return False
+    if "heic" in declared or "heif" in declared:
+        return True
+    if (filename or "").lower().endswith((".heic", ".heif", ".hif")):
+        return True
+    if len(header) < 12 or header[4:8] != b"ftyp":
+        return False
+    brands = header[8:32]
+    return (
+        b"heic" in brands or b"heif" in brands or b"mif1" in brands
+    ) and b"avif" not in brands
+
+
+def _convert_heic_to_jpeg(src: BinaryIO) -> BytesIO:
+    try:
+        src.seek(0)
+        with PILImage.open(src) as img:
+            out = BytesIO()
+            ImageOps.exif_transpose(img).convert("RGB").save(
+                out, format="JPEG", quality=90
+            )
+        out.seek(0)
+        return out
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400, detail=HEIC_CONVERT_FAILED
+        ) from exc
+
+
+def _prepare_upload(image_file: UploadFile) -> tuple[BinaryIO, str]:
+    raw = image_file.file
+    raw.seek(0)
+    header = raw.read(32)
+    raw.seek(0)
+    if _is_heic_upload(image_file.filename, image_file.content_type, header):
+        return _convert_heic_to_jpeg(raw), "image/jpeg"
+    return raw, image_file.content_type or "application/octet-stream"
 
 
 def get_response(db: Session, response_api_id: str) -> Response:
@@ -145,14 +200,16 @@ def upload_image(
             s3_file_prefix
             + hashlib.sha1(bytearray(random_string, "utf-8")).hexdigest()
         )
+        fileobj, s3_content_type = _prepare_upload(image_file)
         content_type = MediaType.IMAGE
         if image_file.content_type and "video" in image_file.content_type:
             content_type = MediaType.VIDEO
 
         client.upload_fileobj(
-            image_file.file,
+            fileobj,
             get_config().BUCKET_NAME,
             s3_file_path,
+            ExtraArgs={"ContentType": s3_content_type},
         )
 
         # Update response with _image_file S3 path

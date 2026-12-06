@@ -221,6 +221,12 @@ pexpect==4.9.0
     # via ipython
 pgvector==0.4.1
     # via ring (pyproject.toml)
+pillow==13.0.0
+    # via
+    #   ring (pyproject.toml)
+    #   pillow-heif
+pillow-heif==1.9.0
+    # via ring (pyproject.toml)
 platformdirs==4.3.6
     # via virtualenv
 playwright==1.62.0
