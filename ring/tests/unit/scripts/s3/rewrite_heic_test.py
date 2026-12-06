@@ -1,9 +1,6 @@
-"""Tests for the one-off S3 HEIC rewrite script."""
-
 from __future__ import annotations
 
 import io
-from typing import Any
 
 import pytest
 from botocore.exceptions import ClientError
@@ -45,7 +42,7 @@ class FakeS3:
         self.objects: dict[str, tuple[bytes, str]] = dict(objects or {})
         self.puts: list[tuple[str, bytes, str]] = []
 
-    def get_object(self, Bucket: str, Key: str) -> dict[str, Any]:
+    def get_object(self, Bucket: str, Key: str) -> dict:
         if Key not in self.objects:
             raise _missing("GetObject")
         body, content_type = self.objects[Key]
