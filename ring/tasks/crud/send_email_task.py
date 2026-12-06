@@ -20,10 +20,15 @@ from ring.email_template import (
     SERIF,
     render_button,
     render_email_shell,
+    render_link,
     render_muted_line,
 )
 from ring.email_util import EmailDraft, construct_email_draft
 from ring.lib.app_links import app_url
+from ring.s3.models.s3_model import MediaType
+
+CompiledResponse = tuple[str, list[tuple[str, MediaType]]]
+CompiledLetterDict = dict[str, list[CompiledResponse]]
 
 _URL_RE = re.compile(r"https?://[^\s<>\"]+")
 
@@ -55,13 +60,13 @@ def _format_response_body_html(text: str) -> str:
 
 
 def construct_question_html(
-    question: str, responses: list[tuple[str, list[str]]]
+    question: str, responses: list[CompiledResponse]
 ) -> str:
     """Construct HTML for a question and its responses.
 
     Args:
         question: The question text
-        responses: List of tuples containing (response text, list of image URLs)
+        responses: Compiled responses with attached media
 
     Returns:
         str: HTML string containing the formatted question and responses
@@ -85,14 +90,30 @@ def construct_question_html(
     )
 
 
-def construct_response_html(response: tuple[str, list[str]]) -> str:
-    """Construct HTML for a single response with optional images.
+def _media_html(url: str, media_type: MediaType) -> str:
+    """Render one attached media item for an HTML email body."""
+    if media_type == MediaType.VIDEO:
+        return (
+            '<div style="margin:8px 0 0;">'
+            f"{render_link(url, 'Watch video')}</div>"
+        )
+    escaped_url = html.escape(url, quote=True)
+    return (
+        f'<img src="{escaped_url}" alt="Image" '
+        'style="display:block; margin:8px 0 0; width:auto; '
+        "height:auto; max-width:100%; border-radius:6px; "
+        f'border:1px solid {BORDER};" />'
+    )
+
+
+def construct_response_html(response: CompiledResponse) -> str:
+    """Construct HTML for a single response with optional media.
 
     Args:
-        response: Tuple containing (response text, list of image URLs)
+        response: Tuple containing (response text, list of url/media-type pairs)
 
     Returns:
-        str: HTML string containing the formatted response and images
+        str: HTML string containing the formatted response and media
     """
     participant_name, body = _split_response_display(response[0])
     name_html = (
@@ -107,16 +128,8 @@ def construct_response_html(response: tuple[str, list[str]]) -> str:
         '<p style="margin:0;font-family:{sans};font-size:14px;'
         'line-height:1.6;color:{ink};white-space:pre-line;">{text}</p>'
     ).format(sans=SANS, ink=INK, text=_format_response_body_html(body))
-    image_htmls = "".join(
-        [
-            (
-                '<img src="{url}" alt="Image" '
-                'style="display:block; margin:8px 0 0; width:auto; '
-                "height:auto; max-width:100%; border-radius:6px; "
-                'border:1px solid {border};" />'
-            ).format(url=html.escape(url, quote=True), border=BORDER)
-            for url in response[1]
-        ]
+    media_htmls = "".join(
+        _media_html(url, media_type) for url, media_type in response[1]
     )
     return """
 <li style="margin-bottom: 12px; list-style: none;">
@@ -131,18 +144,18 @@ def construct_response_html(response: tuple[str, list[str]]) -> str:
         card_bg=CARD_BG,
         name_html=name_html,
         body_html=body_html,
-        images=image_htmls,
+        images=media_htmls,
     )
 
 
 def construct_question_text(
-    question: str, responses: list[tuple[str, list[str]]]
+    question: str, responses: list[CompiledResponse]
 ) -> str:
     """Construct plain text version of a question and its responses.
 
     Args:
         question: The question text
-        responses: List of tuples containing (response text, list of image URLs)
+        responses: Compiled responses with attached media
 
     Returns:
         str: Plain text string containing the question and responses
@@ -158,7 +171,7 @@ def construct_send_letter_email(
     recipients: list[str],
     title: str,
     letter_api_id: str,
-    letter_dict: dict[str, list[tuple[str, list[str]]]],
+    letter_dict: CompiledLetterDict,
 ) -> EmailDraft:
     """Construct an email draft containing a complete letter.
 
