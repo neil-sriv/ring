@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { ExternalLink } from "lucide-react"
+import { ExternalLink, Loader2 } from "lucide-react"
 import { useEffect, useRef } from "react"
 
 import type { SpotifyPlaylistResponse } from "@/client"
@@ -150,6 +150,9 @@ export function GroupSpotifyPlaylist({
     axiosStatus(playlistQuery.error) === 404 ||
     axiosDetail(playlistQuery.error) === "no_spotify_playlist"
   const pending = isStartingLink || ensure.isPending || submitOnce.pending
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  const showPlaylistRetry =
+    playlistQuery.isError && !missingPlaylist && !playlist
 
   function syncOrLink() {
     if (!linked) {
@@ -192,10 +195,31 @@ export function GroupSpotifyPlaylist({
           ? "Update Spotify playlist"
           : "Add this group's songs to your Spotify"}
       </Button>
-      {playlistQuery.isError && !missingPlaylist && !playlist ? (
-        <p className="text-sm text-destructive">
-          Couldn't load the Spotify playlist.
-        </p>
+      {showPlaylistRetry ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-destructive">
+            Couldn't load the Spotify playlist.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7"
+            onClick={() => {
+              void playlistQuery.refetch()
+            }}
+            disabled={playlistQuery.isFetching}
+          >
+            {playlistQuery.isFetching ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
+        </div>
       ) : null}
     </div>
   )

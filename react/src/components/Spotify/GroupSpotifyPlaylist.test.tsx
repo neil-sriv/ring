@@ -48,6 +48,28 @@ function serverError(detail: string) {
   return error
 }
 
+function ok<T>(data: T) {
+  return {
+    data,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: {},
+  } as Awaited<ReturnType<typeof client.get>>
+}
+
+function notFoundError(detail: string) {
+  const error = new AxiosError("Request failed with status code 404")
+  error.response = {
+    data: { detail },
+    status: 404,
+    statusText: "Not Found",
+    headers: {},
+    config: {},
+  } as AxiosResponse
+  return error
+}
+
 function PlaylistHarness() {
   const [queryClient] = useState(() => {
     const qc = new QueryClient({
@@ -74,13 +96,9 @@ afterEach(() => {
 
 describe("GroupSpotifyPlaylist", () => {
   it("ensures with a finite request timeout", async () => {
-    vi.spyOn(client, "get").mockResolvedValue({
-      data: null,
-      status: 404,
-      statusText: "Not Found",
-      headers: {},
-      config: {},
-    } as Awaited<ReturnType<typeof client.get>>)
+    vi.spyOn(client, "get").mockRejectedValue(
+      notFoundError("no_spotify_playlist"),
+    )
 
     const post = vi.spyOn(client, "post").mockResolvedValue({
       data: playlist,
@@ -111,13 +129,9 @@ describe("GroupSpotifyPlaylist", () => {
   })
 
   it("toasts a timeout message and unlocks the button", async () => {
-    vi.spyOn(client, "get").mockResolvedValue({
-      data: null,
-      status: 404,
-      statusText: "Not Found",
-      headers: {},
-      config: {},
-    } as Awaited<ReturnType<typeof client.get>>)
+    vi.spyOn(client, "get").mockRejectedValue(
+      notFoundError("no_spotify_playlist"),
+    )
     vi.spyOn(client, "post").mockRejectedValue(timeoutError())
 
     render(<PlaylistHarness />)
@@ -137,13 +151,9 @@ describe("GroupSpotifyPlaylist", () => {
   })
 
   it("toasts API errors and unlocks the button", async () => {
-    vi.spyOn(client, "get").mockResolvedValue({
-      data: null,
-      status: 404,
-      statusText: "Not Found",
-      headers: {},
-      config: {},
-    } as Awaited<ReturnType<typeof client.get>>)
+    vi.spyOn(client, "get").mockRejectedValue(
+      notFoundError("no_spotify_playlist"),
+    )
     vi.spyOn(client, "post").mockRejectedValue(serverError("spotify exploded"))
 
     render(<PlaylistHarness />)
@@ -157,5 +167,52 @@ describe("GroupSpotifyPlaylist", () => {
     await waitFor(() => {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     })
+  })
+
+  it("shows Retry after playlist load fails and recovers on click", async () => {
+    let playlistCalls = 0
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string }
+      const url = request.url ?? ""
+      if (url.includes("/playlist")) {
+        playlistCalls += 1
+        if (playlistCalls === 1) {
+          throw serverError("spotify playlist down")
+        }
+        return ok(playlist)
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    render(<PlaylistHarness />)
+
+    expect(
+      await screen.findByText("Couldn't load the Spotify playlist."),
+    ).toBeTruthy()
+    expect(screen.queryByText("Cloud Seed Group on Spotify")).toBeNull()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
+
+    expect(
+      await screen.findByRole("link", { name: /Cloud Seed Group on Spotify/i }),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load the Spotify playlist.")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+  })
+
+  it("does not show Retry for a missing playlist 404", async () => {
+    vi.spyOn(client, "get").mockRejectedValue(
+      notFoundError("no_spotify_playlist"),
+    )
+
+    render(<PlaylistHarness />)
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Add this group's songs to your Spotify",
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load the Spotify playlist.")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
   })
 })
