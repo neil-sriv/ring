@@ -75,8 +75,19 @@ class TestSniff:
     def test_mif1_without_avif(self) -> None:
         assert sniff(_heic_body(major=b"mif1", compatible=b"heic")) == "heic"
 
+    def test_mif1_miaf_is_heic(self) -> None:
+        assert sniff(_heic_body(major=b"mif1", compatible=b"miaf")) == "heic"
+
     def test_avif_is_not_heic(self) -> None:
         assert sniff(_heic_body(major=b"avif", compatible=b"mif1")) == "other"
+
+    def test_avis_is_not_heic(self) -> None:
+        assert sniff(_heic_body(major=b"avis", compatible=b"mif1")) == "other"
+
+    def test_does_not_read_past_ftyp_box(self) -> None:
+        payload = b"ftypisom" + b"\x00\x00\x00\x00" + b"mp41"
+        size = (4 + len(payload)).to_bytes(4, "big")
+        assert sniff(size + payload + b"heic") == "other"
 
     def test_png(self) -> None:
         assert sniff(OTHER_BODY) == "other"
@@ -131,6 +142,43 @@ class TestRewrite:
         backup = f"{key}{BACKUP_SUFFIX}"
         assert client.objects[backup] == (heic, "image/heic")
         assert client.objects[key] == (TRANSCODED, JPEG_CONTENT_TYPE)
+
+    def test_apply_does_not_write_if_transcode_fails(self) -> None:
+        key = "grp/lttr/rspn/aaa"
+        heic = _heic_body()
+        client = FakeS3({key: (heic, "image/heic")})
+
+        def boom(_data: bytes) -> bytes:
+            raise RuntimeError("no pillow")
+
+        with pytest.raises(RuntimeError, match="no pillow"):
+            process_key(
+                client,
+                "rings3files",
+                key,
+                dry_run=False,
+                fix_content_type=False,
+                transcode=boom,
+            )
+        assert client.puts == []
+        assert client.objects[key] == (heic, "image/heic")
+
+    def test_apply_refuses_non_jpeg_transcode(self) -> None:
+        key = "grp/lttr/rspn/aaa"
+        heic = _heic_body()
+        client = FakeS3({key: (heic, "image/heic")})
+
+        with pytest.raises(ValueError, match="did not produce JPEG"):
+            process_key(
+                client,
+                "rings3files",
+                key,
+                dry_run=False,
+                fix_content_type=False,
+                transcode=lambda _data: OTHER_BODY,
+            )
+        assert client.puts == []
+        assert client.objects[key] == (heic, "image/heic")
 
     def test_apply_is_idempotent(self) -> None:
         key = "grp/lttr/rspn/aaa"
@@ -292,3 +340,9 @@ class TestCli:
         assert "--dry-run / --apply" in result.output
         assert "[default: dry-run]" in result.output
         assert "--fix-content-type" in result.output
+        assert "[default: rings3files]" not in result.output
+
+    def test_bucket_is_required(self) -> None:
+        result = CliRunner().invoke(main, ["abc"])
+        assert result.exit_code != 0
+        assert "Missing option '--bucket'" in result.output

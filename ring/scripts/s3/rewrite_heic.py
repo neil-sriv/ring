@@ -21,7 +21,10 @@ response ``rspn_e5dfae5c-0d6e-43b6-803f-3a2146f95df5``). Dry-run::
       ba251718b0c8ef66075f861a7454e526403bf90a
 
 Add ``--apply`` to write. Do not run ``--apply`` against prod from CI
-or a cloud agent; Neil runs it with prod AWS creds.
+or a cloud agent; Neil runs it with prod AWS creds. After ``--apply``,
+invalidate the rewritten keys on CloudFront
+(``du32exnxihxuf.cloudfront.net``) so the letter UI and emails do not
+keep serving cached HEIC.
 """
 
 from __future__ import annotations
@@ -64,8 +67,11 @@ def resolve_key(prefix: str, key: str) -> str:
 def _ftyp_brands(data: bytes) -> set[bytes]:
     if len(data) < 12 or data[4:8] != b"ftyp":
         return set()
+    size = int.from_bytes(data[0:4], "big")
+    if size < 16 or size > len(data):
+        return {data[8:12]}
     brands = {data[8:12]}
-    for offset in range(16, min(len(data), 64) - 3, 4):
+    for offset in range(16, size - 3, 4):
         brands.add(data[offset : offset + 4])
     return brands
 
@@ -142,6 +148,9 @@ def process_key(
         if dry_run:
             logger.info("would rewrite HEIC {}", key)
             return KeyResult(key, "would_rewrite", kind, content_type)
+        jpeg = transcode(body)
+        if sniff(jpeg) != "jpeg":
+            raise ValueError(f"transcode of {key} did not produce JPEG")
         backup_key = f"{key}{BACKUP_SUFFIX}"
         try:
             client.head_object(Bucket=bucket, Key=backup_key)
@@ -155,7 +164,6 @@ def process_key(
                 ContentType=content_type or "image/heic",
             )
             logger.info("backed up {} -> {}", key, backup_key)
-        jpeg = transcode(body)
         client.put_object(
             Bucket=bucket,
             Key=key,
@@ -232,7 +240,7 @@ def run_script(
 
 @click.command()
 @click.argument("keys", nargs=-1, required=True)
-@click.option("--bucket", default=DEFAULT_BUCKET, show_default=True)
+@click.option("--bucket", required=True)
 @click.option("--prefix", default="")
 @click.option("--dry-run/--apply", default=True, show_default=True)
 @click.option("--fix-content-type", is_flag=True, default=False)
