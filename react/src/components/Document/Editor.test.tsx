@@ -7,6 +7,7 @@ import type { Doc } from "yjs"
 import type { UserLinked } from "@/client"
 import { readUserMePartiesMeGetQueryKey } from "@/client/@tanstack/react-query.gen"
 import { apiUrl } from "@/lib/apiUrl"
+import { REQUEST_TIMEOUT_MS } from "@/util/requestTimeout"
 
 import { CollabEditor } from "./Editor"
 
@@ -350,7 +351,12 @@ describe("CollabEditor document switches", () => {
   })
 
   it("flushes the pending HTML save once, to the document that was edited, on unmount", async () => {
-    const puts: Array<{ url: string; method: string; body: string }> = []
+    const puts: Array<{
+      url: string
+      method: string
+      body: string
+      signal: AbortSignal | null | undefined
+    }> = []
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -358,6 +364,7 @@ describe("CollabEditor document switches", () => {
           url: String(input),
           method: init?.method ?? "GET",
           body: typeof init?.body === "string" ? init.body : "",
+          signal: init?.signal,
         })
         return new Response(
           JSON.stringify({
@@ -397,10 +404,100 @@ describe("CollabEditor document switches", () => {
     expect(puts[0]?.method).toBe("PUT")
     expect(puts[0]?.url).toBe(apiUrl("/api/v1/notebook/documents/doc_a"))
     expect(puts[0]?.body).toContain("Kept")
+    expect(puts[0]?.signal).toBeInstanceOf(AbortSignal)
 
     act(() => {
       vi.advanceTimersByTime(1000)
     })
     expect(puts).toHaveLength(1)
+  })
+
+  it("aborts a hung content projection PUT and reports a sync error", async () => {
+    const timeoutMsValues: number[] = []
+    const abortControllers: AbortController[] = []
+    const originalTimeout = AbortSignal.timeout
+    AbortSignal.timeout = ((ms: number) => {
+      timeoutMsValues.push(ms)
+      const controller = new AbortController()
+      abortControllers.push(controller)
+      return controller.signal
+    }) as typeof AbortSignal.timeout
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        return new Promise<Response>((_resolve, reject) => {
+          const signal = init?.signal
+          if (!signal) {
+            reject(new Error("missing abort signal"))
+            return
+          }
+          const onAbort = () => {
+            reject(
+              new DOMException(
+                "The operation was aborted due to timeout",
+                "TimeoutError",
+              ),
+            )
+          }
+          if (signal.aborted) {
+            onAbort()
+            return
+          }
+          signal.addEventListener("abort", onAbort, { once: true })
+        })
+      }),
+    )
+
+    const syncErrors: number[] = []
+    const savingStates: boolean[] = []
+    const client = createQueryClient()
+    render(
+      <QueryClientProvider client={client}>
+        <CollabEditor
+          docId="doc_timeout"
+          onSyncError={() => {
+            syncErrors.push(Date.now())
+          }}
+          onSavingChange={(saving) => {
+            savingStates.push(saving)
+          }}
+        />
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => {
+      expect(document.querySelector(".prosemirror-editor")).not.toBeNull()
+      expect(harness.editors.length).toBeGreaterThan(0)
+    })
+
+    const editor = harness.editors[harness.editors.length - 1]
+    if (!editor) {
+      throw new Error("editor was not created")
+    }
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    act(() => {
+      editor.commands.insertContent("Will hang")
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    vi.useRealTimers()
+
+    expect(timeoutMsValues).toEqual([REQUEST_TIMEOUT_MS])
+    expect(abortControllers).toHaveLength(1)
+
+    act(() => {
+      abortControllers[0]?.abort()
+    })
+
+    await waitFor(() => {
+      expect(syncErrors).toHaveLength(1)
+      expect(savingStates).toContain(true)
+      expect(savingStates.at(-1)).toBe(false)
+    })
+
+    AbortSignal.timeout = originalTimeout
   })
 })

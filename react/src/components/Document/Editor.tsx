@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/tooltip"
 import { apiUrl, wsUrl } from "@/lib/apiUrl"
 import { cn } from "@/lib/utils"
+import { REQUEST_TIMEOUT_MS } from "@/util/requestTimeout"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Collaboration from "@tiptap/extension-collaboration"
 import CollaborationCaret from "@tiptap/extension-collaboration-caret"
@@ -603,6 +604,9 @@ const CollabEditorInner: React.FC<{
                     Authorization: `Bearer ${accessToken}`,
                   },
                   body: JSON.stringify({ content }),
+                  // Axios writes use REQUEST_TIMEOUT_MS; raw fetch needs an
+                  // AbortSignal or a hung projection PUT can leave Syncing... forever.
+                  signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
                 },
               )
               if (!response.ok) {
