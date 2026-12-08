@@ -164,6 +164,7 @@ def upload_image(
     Raises:
         PermissionError: If the caller is not a member of the question's group
         IDNotFoundException: If question with given API ID is not found
+        HTTPException: If a HEIC/HEIF upload cannot be converted to JPEG
     """
     db_question = cast(
         Question,
@@ -186,11 +187,14 @@ def upload_image(
         db_response = question_crud.add_response(
             req_dep.db, db_question, req_dep.current_user, ""
         )
-    upload_image_crud(
-        req_dep.db,
-        db_response,
-        [response_image],
-    )
+    try:
+        upload_image_crud(
+            req_dep.db,
+            db_response,
+            [response_image],
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     req_dep.db.commit()
     return db_question
 

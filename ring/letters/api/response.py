@@ -118,7 +118,8 @@ def upload_image(
 
     Raises:
         PermissionError: If the caller is not a member of the response's group
-        HTTPException: If the caller is not the author or group admin
+        HTTPException: If the caller is not the author or group admin, or a
+            HEIC/HEIF upload cannot be converted to JPEG
         IDNotFoundException: If response with given API ID is not found
     """
     update_response = cast(
@@ -131,11 +132,14 @@ def upload_image(
         ),
     )
     _require_response_owner_or_admin(req_dep.current_user, update_response)
-    response_crud.upload_image(
-        req_dep.db,
-        update_response,
-        response_images,
-    )
+    try:
+        response_crud.upload_image(
+            req_dep.db,
+            update_response,
+            response_images,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     req_dep.db.commit()
     return update_response
 
