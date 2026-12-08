@@ -41,6 +41,7 @@ from ring.letters.send_threshold import (
 from ring.notifications.crud.dispatch import notify_users
 from ring.parties.models.group_model import Group
 from ring.parties.models.user_model import User
+from ring.s3.models.s3_model import MediaType
 from ring.search.crud.hybrid_search import (
     create_hybrid_search_document,
     register_search_function,
@@ -50,7 +51,10 @@ from ring.search.models.hybrid_search import (
     SearchableType,
 )
 from ring.tasks.crud import schedule as schedule_crud
-from ring.tasks.crud.send_email_task import construct_send_letter_email
+from ring.tasks.crud.send_email_task import (
+    CompiledLetterDict,
+    construct_send_letter_email,
+)
 from ring.tasks.models.task_model import Task, TaskStatus, TaskType
 
 if TYPE_CHECKING:
@@ -671,15 +675,15 @@ def add_random_questions(
 
 def compile_letter_dict(
     letter: Letter,
-) -> dict[str, list[tuple[str, list[str]]]]:
+) -> CompiledLetterDict:
     """Compile a letter's questions and responses into a dictionary format.
 
     Args:
         letter (Letter): Letter to compile
 
     Returns:
-        dict[str, list[tuple[str, list[str]]]]: Dictionary mapping question text to
-            list of tuples containing (author name, list of responses)
+        CompiledLetterDict: Question text mapped to responses with media
+            (url, media type) pairs.
     """
 
     def construct_question_text(question: Question) -> str:
@@ -702,7 +706,10 @@ def compile_letter_dict(
             (
                 f"{response.participant.name}: {response.response_text}",
                 [
-                    assoc.image.qualified_s3_url
+                    (
+                        assoc.image.qualified_s3_url,
+                        MediaType(assoc.image.media_type),
+                    )
                     for assoc in response.image_associations
                 ],
             )

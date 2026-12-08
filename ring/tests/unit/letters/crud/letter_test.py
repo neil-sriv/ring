@@ -21,8 +21,10 @@ from ring.letters.constants import (
     LetterStatus,
 )
 from ring.letters.crud import letter as letter_crud
+from ring.letters.crud.response import add_image_to_response
 from ring.letters.models.letter_model import Letter
 from ring.letters.models.question_model import Question
+from ring.s3.models.s3_model import Image, MediaType
 from ring.tasks.models.task_model import TaskType
 from ring.tests.factories.letters.default_question_factory import (
     DefaultQuestionFactory,
@@ -476,6 +478,69 @@ class TestLetterCrud:
                     f"{r.participant.name}: {r.response_text}"
                     for r in db_responses
                 ]
+
+    def test_compile_letter_dict_includes_media_type(
+        self, db_session: Session
+    ) -> None:
+        group = GroupFactory.create()
+        member = UserFactory.create()
+        group.members.append(member)
+        letter = LetterFactory.create(group=group)
+        question = QuestionFactory.create(letter=letter, author=None)
+        response = ResponseFactory.create(
+            question=question, participant=member
+        )
+        photo = Image.create("photos/cat.jpg", MediaType.IMAGE)
+        clip = Image.create("videos/clip.mp4", MediaType.VIDEO)
+        db_session.add_all([photo, clip])
+        add_image_to_response(db_session, response, photo)
+        add_image_to_response(db_session, response, clip)
+        db_session.commit()
+
+        letter_dict = letter_crud.compile_letter_dict(letter)
+        compiled = letter_dict[question.question_text]
+        assert compiled == [
+            (
+                f"{member.name}: {response.response_text}",
+                [
+                    (photo.qualified_s3_url, MediaType.IMAGE),
+                    (clip.qualified_s3_url, MediaType.VIDEO),
+                ],
+            )
+        ]
+
+    def test_sent_email_renders_video_as_watch_link(
+        self, db_session: Session
+    ) -> None:
+        user = UserFactory.create(name="Ada Lovelace")
+        group = GroupFactory.create(admin=user, members=[user])
+        letter = LetterFactory.create(
+            group=group, status=LetterStatus.IN_PROGRESS
+        )
+        question = letter_crud.add_question(
+            db_session, letter, "Favorite clip?"
+        )
+        response = ResponseFactory.create(
+            question=question,
+            participant=user,
+            response_text="Watch this",
+        )
+        clip = Image.create("videos/clip.mp4", MediaType.VIDEO)
+        db_session.add(clip)
+        add_image_to_response(db_session, response, clip)
+        db_session.commit()
+
+        with patch(
+            "ring.letters.crud.letter.send_email", return_value="ses-id"
+        ) as send_email:
+            assert letter_crud.send_letter_email(db_session, letter) is True
+
+        html_body = send_email.call_args.args[0].message["Body"]["Html"][
+            "Data"
+        ]
+        assert "Watch video" in html_body
+        assert clip.qualified_s3_url in html_body
+        assert f'<img src="{clip.qualified_s3_url}"' not in html_body
 
     def test_sent_email_lists_late_question_first(
         self, db_session: Session

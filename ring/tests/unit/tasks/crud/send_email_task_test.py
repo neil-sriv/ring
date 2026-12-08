@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ring.email_template import PRIMARY
+from ring.s3.models.s3_model import MediaType
 from ring.tasks.crud.send_email_task import (
     construct_question_html,
     construct_response_html,
@@ -54,6 +55,48 @@ class TestSendEmailTask:
 
         assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_body
         assert "<script>" not in html_body
+
+    def test_construct_response_html_renders_image_as_img(self) -> None:
+        image_url = "https://cdn.example.com/photo.jpg"
+        html_body = construct_response_html(
+            ("Eve: A photo", [(image_url, MediaType.IMAGE)])
+        )
+
+        assert f'<img src="{image_url}" alt="Image"' in html_body
+        assert "Watch video" not in html_body
+
+    def test_construct_response_html_renders_video_as_watch_link(self) -> None:
+        video_url = "https://cdn.example.com/clip.mp4"
+        html_body = construct_response_html(
+            ("Frank: A clip", [(video_url, MediaType.VIDEO)])
+        )
+
+        assert "Watch video" in html_body
+        assert (
+            f'<a href="{video_url}" '
+            f'style="color:{PRIMARY};text-decoration:underline;">'
+            "Watch video</a>"
+        ) in html_body
+        assert "<img" not in html_body
+        assert video_url in html_body
+
+    def test_construct_response_html_mixes_image_and_video(self) -> None:
+        image_url = "https://cdn.example.com/photo.jpg"
+        video_url = "https://cdn.example.com/clip.mp4"
+        html_body = construct_response_html(
+            (
+                "Gina: Both",
+                [
+                    (image_url, MediaType.IMAGE),
+                    (video_url, MediaType.VIDEO),
+                ],
+            )
+        )
+
+        assert f'<img src="{image_url}" alt="Image"' in html_body
+        assert "Watch video" in html_body
+        assert f'href="{video_url}"' in html_body
+        assert f'<img src="{video_url}"' not in html_body
 
     def test_construct_send_letter_email_includes_formatted_responses(
         self,
