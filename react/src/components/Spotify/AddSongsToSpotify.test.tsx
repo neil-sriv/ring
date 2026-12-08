@@ -45,6 +45,16 @@ function serverError(detail: string) {
   return error
 }
 
+function ok<T>(data: T) {
+  return {
+    data,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: {},
+  } as Awaited<ReturnType<typeof client.get>>
+}
+
 function SaveHarness() {
   const [queryClient] = useState(() => {
     const qc = new QueryClient({
@@ -133,4 +143,79 @@ describe("AddSongsToSpotify", () => {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     })
   })
+
+  it("shows Retry after status load fails and recovers on click", async () => {
+    let statusCalls = 0
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string }
+      const url = request.url ?? ""
+      if (url.includes("/spotify/status")) {
+        statusCalls += 1
+        if (statusCalls === 1) {
+          throw serverError("spotify status down")
+        }
+        return ok(statusLinked)
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    render(<StatusFetchHarness />)
+
+    expect(
+      await screen.findByText("Couldn't load Spotify status."),
+    ).toBeTruthy()
+    expect(
+      screen.queryByText(
+        "Spotify linking is unavailable. This server has no Spotify app configured.",
+      ),
+    ).toBeNull()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Add these songs to your Spotify account",
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load Spotify status.")).toBeNull()
+  })
+
+  it("still shows unavailable when status reports not configured", async () => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string }
+      const url = request.url ?? ""
+      if (url.includes("/spotify/status")) {
+        return ok({ configured: false, linked: false })
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    render(<StatusFetchHarness />)
+
+    expect(
+      await screen.findByText(
+        "Spotify linking is unavailable. This server has no Spotify app configured.",
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load Spotify status.")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+  })
 })
+
+function StatusFetchHarness() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false, staleTime: Number.POSITIVE_INFINITY },
+          mutations: { retry: false },
+        },
+      }),
+  )
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AddSongsToSpotify loopApiId="lttr_seed" />
+      <Toaster />
+    </QueryClientProvider>
+  )
+}

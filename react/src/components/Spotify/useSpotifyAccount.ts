@@ -16,6 +16,9 @@ export function useSpotifyAccount() {
   const showToast = useCustomToast()
   const statusQuery = useQuery({
     ...readSpotifyStatusSpotifyStatusGetOptions(),
+    // Surface failures for an explicit Retry instead of silent auto-retries
+    // that previously collapsed into the "not configured" empty state.
+    retry: false,
   })
   const authorize = useMutation({
     ...startSpotifyAuthorizationSpotifyAuthorizePostMutation(),

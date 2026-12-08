@@ -13,6 +13,10 @@ import {
 import useCustomToast from "@/hooks/useCustomToast"
 import { useSubmitOnce } from "@/hooks/useSubmitOnce"
 import {
+  SpotifyStatusLoadError,
+  SpotifyUnavailableMessage,
+} from "./SpotifyStatusUi"
+import {
   axiosDetail,
   axiosStatus,
   spotifyErrorMessage,
@@ -30,14 +34,6 @@ interface GroupSpotifyPlaylistProps {
   spotify?: string
   spotifyAction?: string
   spotifyError?: string
-}
-
-function unavailableMessage() {
-  return (
-    <p className="text-sm text-muted-foreground">
-      Spotify linking is unavailable. This server has no Spotify app configured.
-    </p>
-  )
 }
 
 export function GroupSpotifyPlaylist({
@@ -137,11 +133,23 @@ export function GroupSpotifyPlaylist({
     spotifyError,
   ])
 
-  if (statusQuery.isLoading) {
+  if (statusQuery.isLoading && !statusQuery.data) {
     return null
   }
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  // Without this, a failed status GET looks like "no Spotify app configured".
+  if (statusQuery.isError && !statusQuery.data) {
+    return (
+      <SpotifyStatusLoadError
+        onRetry={() => {
+          void statusQuery.refetch()
+        }}
+        isRetrying={statusQuery.isFetching}
+      />
+    )
+  }
   if (!configured) {
-    return unavailableMessage()
+    return <SpotifyUnavailableMessage />
   }
 
   const playlist =
