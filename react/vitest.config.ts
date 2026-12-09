@@ -46,6 +46,7 @@ export default defineConfig({
       "src/components/Document/DocumentsGrid.test.tsx",
       "src/route-tests/GroupStoreTab.test.tsx",
       "src/route-tests/groupLoopsRoute.remount.test.tsx",
+      "src/route-tests/groupLoopsTabErrorIsolation.test.tsx",
       "src/route-tests/groupSettingsRoute.remount.test.tsx",
       "src/route-tests/loopId.remount.test.tsx",
       "src/route-tests/authForms.timeout.test.tsx",

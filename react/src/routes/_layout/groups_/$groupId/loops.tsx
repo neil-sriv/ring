@@ -84,6 +84,16 @@ function LoopsContentLoader() {
     }),
   })
 
+  // Store and Documents each useSuspenseQuery. Without nested boundaries,
+  // a failed list tears down LoopsContentLoader and the outer group
+  // boundary replaces the whole page (heading + tabs) with "Couldn't load
+  // group". Scope recovery to the active tab so Loops/Adhoc stay usable.
+  const tabSuspenseFallback = (
+    <div className="flex justify-center py-12">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+    </div>
+  )
+
   const tabsConfig = [
     {
       title: "Loops",
@@ -108,12 +118,30 @@ function LoopsContentLoader() {
     {
       title: "Store",
       hash: "store",
-      component: () => <GroupStoreTab groupId={groupId} />,
+      component: () => (
+        <RouteQueryErrorBoundary
+          title="Couldn't load store"
+          resetKeys={[groupId]}
+        >
+          <Suspense fallback={tabSuspenseFallback}>
+            <GroupStoreTab groupId={groupId} />
+          </Suspense>
+        </RouteQueryErrorBoundary>
+      ),
     },
     {
       title: "Documents",
       hash: "documents",
-      component: () => <DocumentsGrid groupApiId={groupId} />,
+      component: () => (
+        <RouteQueryErrorBoundary
+          title="Couldn't load documents"
+          resetKeys={[groupId]}
+        >
+          <Suspense fallback={tabSuspenseFallback}>
+            <DocumentsGrid groupApiId={groupId} />
+          </Suspense>
+        </RouteQueryErrorBoundary>
+      ),
     },
   ]
 

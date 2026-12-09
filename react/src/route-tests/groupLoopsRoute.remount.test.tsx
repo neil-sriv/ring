@@ -78,6 +78,9 @@ function installClient() {
     if (url.includes("/key-value")) {
       return ok({ key_values: {} })
     }
+    if (url.includes("/notebook/documents")) {
+      return ok([])
+    }
     if (url.includes("/parties/group/")) {
       const found = [groupA, groupB].find(
         (item) => item.api_identifier === request.path?.group_api_id,
