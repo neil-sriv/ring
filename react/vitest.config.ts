@@ -53,6 +53,7 @@ export default defineConfig({
       "src/route-tests/documentTitle.timeout.test.tsx",
       "src/route-tests/documentId.reconnect.test.tsx",
       "src/route-tests/search.clearFilters.test.tsx",
+      "src/route-tests/admin.errorRecovery.test.tsx",
       "src/components/Common/InboxBell.test.tsx",
       "src/components/Common/RouteErrorFallback.test.tsx",
       "src/components/Common/CommandPalette.test.tsx",
