@@ -16,6 +16,7 @@ import type { UserLinked } from "../../client"
 import { readUsersPartiesUsersGetOptions } from "../../client/@tanstack/react-query.gen"
 import ActionsMenu from "../../components/Common/ActionsMenu"
 import Navbar from "../../components/Common/Navbar"
+import { RouteQueryErrorBoundary } from "../../components/Common/RouteQueryErrorBoundary"
 
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
@@ -99,16 +100,9 @@ const MembersBodySkeleton = () => {
   )
 }
 
-function Admin() {
+function AdminUsersTable() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">
-      <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
-        Admin
-      </h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Manage everyone with a Ring account.
-      </p>
-      <Navbar type={"User"} />
+    <RouteQueryErrorBoundary title="Couldn't load users">
       <Table>
         <TableHeader>
           <TableRow>
@@ -129,6 +123,21 @@ function Admin() {
           <MembersTableBody />
         </Suspense>
       </Table>
+    </RouteQueryErrorBoundary>
+  )
+}
+
+function Admin() {
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">
+      <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
+        Admin
+      </h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Manage everyone with a Ring account.
+      </p>
+      <Navbar type={"User"} />
+      <AdminUsersTable />
     </div>
   )
 }
