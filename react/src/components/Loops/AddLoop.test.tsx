@@ -12,7 +12,12 @@ import { Toaster } from "sonner"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { client } from "../../client/client.gen"
+import { defaultLocalDateTimeValue } from "../../util/misc"
 import AddLetter from "./AddLoop"
+
+// Stay ahead of the dialog's datetime-local min (now). A fixed calendar
+// date goes stale and native constraint validation blocks submit.
+const futureSendAt = defaultLocalDateTimeValue(30)
 
 const navigate = vi.fn()
 
@@ -100,7 +105,7 @@ describe("AddLetter create dialog", () => {
     expect(typeof sendAt.value).toBe("string")
     expect(sendAt.value.length).toBeGreaterThan(0)
 
-    fireEvent.change(sendAt, { target: { value: "2026-12-10T21:00" } })
+    fireEvent.change(sendAt, { target: { value: futureSendAt } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() => {
@@ -116,7 +121,7 @@ describe("AddLetter create dialog", () => {
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/,
     )
     // Must not submit the bare datetime-local string without offset.
-    expect(call.body?.send_at).not.toBe("2026-12-10T21:00")
+    expect(call.body?.send_at).not.toBe(futureSendAt)
 
     expect(
       await screen.findByText("Next letter created successfully."),
