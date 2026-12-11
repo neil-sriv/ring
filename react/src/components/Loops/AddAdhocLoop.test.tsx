@@ -12,7 +12,12 @@ import { Toaster } from "sonner"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { client } from "../../client/client.gen"
+import { defaultLocalDateTimeValue } from "../../util/misc"
 import AddAdhocLoop from "./AddAdhocLoop"
+
+// Stay ahead of the dialog's datetime-local min (now). A fixed calendar
+// date goes stale and native constraint validation blocks submit.
+const futureSendAt = defaultLocalDateTimeValue(30)
 
 const navigate = vi.fn()
 
@@ -95,7 +100,7 @@ describe("AddAdhocLoop create dialog", () => {
       target: { value: "One-off" },
     })
     fireEvent.change(screen.getByLabelText(/Send at/), {
-      target: { value: "2026-12-10T21:00" },
+      target: { value: futureSendAt },
     })
     fireEvent.click(screen.getByRole("button", { name: "Create Adhoc Loop" }))
 
@@ -114,7 +119,7 @@ describe("AddAdhocLoop create dialog", () => {
     expect(call.body?.send_at).toMatch(
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/,
     )
-    expect(call.body?.send_at).not.toBe("2026-12-10T21:00")
+    expect(call.body?.send_at).not.toBe(futureSendAt)
 
     expect(
       await screen.findByText("Adhoc loop created successfully."),

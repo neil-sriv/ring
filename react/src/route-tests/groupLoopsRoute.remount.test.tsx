@@ -18,6 +18,7 @@ import {
 } from "../client/@tanstack/react-query.gen"
 import { client } from "../client/client.gen"
 import { routeTree } from "../routeTree.gen"
+import { defaultLocalDateTimeValue } from "../util/misc"
 
 const GROUP_A = "grp_a"
 const GROUP_B = "grp_b"
@@ -178,7 +179,7 @@ describe("group loops page remounts when groupId changes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start Next Loop" }))
     expect(await screen.findByRole("dialog")).toBeTruthy()
     fireEvent.change(screen.getByLabelText(/Send at/), {
-      target: { value: "2030-01-02T09:30" },
+      target: { value: defaultLocalDateTimeValue(30) },
     })
 
     await act(async () => {
