@@ -4,7 +4,7 @@ import {
   redirect,
 } from "@tanstack/react-router"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
 import { RingMark } from "@/components/Common/RingMark"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useQuery } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
 import type { UserCreate } from "../../client"
 import { validateTokenInvitesTokenTokenGetOptions } from "../../client/@tanstack/react-query.gen"
 import useRegister from "../../hooks/useRegister"
@@ -38,10 +39,36 @@ export const Route = createFileRoute("/register/$token")({
         }),
       })
       .catch(() => {
-        // Invalid/expired/used tokens render the invalid-invite UI below.
+        // Invalid tokens and load failures both land in the Register query
+        // state below (invalid-invite vs Retry), so swallowing here is fine.
       })
   },
 })
+
+/**
+ * Invite validation returns 400 for expired/used/unknown tokens. Treat other
+ * 4xx the same (client rejection) so a hung network or 5xx can offer Retry
+ * instead of the permanent "Invite link invalid" dead-end.
+ */
+function isInvalidInviteError(error: unknown): boolean {
+  if (!isAxiosError(error)) {
+    return false
+  }
+  const status = error.response?.status
+  return typeof status === "number" && status >= 400 && status < 500
+}
+
+function RegisterBrand() {
+  return (
+    <RouterLink
+      to="/"
+      className="inline-flex flex-col items-center gap-3 font-display text-3xl font-semibold tracking-tight text-foreground"
+    >
+      <RingMark className="h-10 w-10 text-primary" />
+      Ring
+    </RouterLink>
+  )
+}
 
 function Register() {
   const { token } = Route.useParams()
@@ -49,7 +76,14 @@ function Register() {
   // loader (and later refetches) re-render this page. getQueryData alone never
   // re-renders, and hooks below must run on every render — never after an
   // early return for an invalid token (Rules of Hooks).
-  const { data: invite } = useQuery({
+  const {
+    data: invite,
+    isPending,
+    isError,
+    error: inviteError,
+    isFetching,
+    refetch,
+  } = useQuery({
     ...validateTokenInvitesTokenTokenGetOptions({
       path: { token },
     }),
@@ -59,6 +93,24 @@ function Register() {
   // successful payload (isError flips true while data stays set), so tying
   // validity to isError would wipe a filled form on a transient blip.
   const validToken = Boolean(invite)
+  const invalidInvite = isError && isInvalidInviteError(inviteError)
+  // TanStack Query can clear isError at the start of a refetch. Latch
+  // transient failures so Retry stays up (with Retrying…) instead of
+  // flashing the initial spinner or the permanent invalid-invite dead-end.
+  const [hadTransientValidateError, setHadTransientValidateError] =
+    useState(false)
+  useEffect(() => {
+    if (invite || invalidInvite) {
+      setHadTransientValidateError(false)
+      return
+    }
+    if (isError) {
+      setHadTransientValidateError(true)
+    }
+  }, [invite, invalidInvite, isError])
+  const showValidateRetry =
+    !invite && !invalidInvite && (isError || hadTransientValidateError)
+  const showInvalidInvite = !invite && invalidInvite
 
   const [showPassword, setShowPassword] = useState(false)
   const { registerMutation, error, resetError } = useRegister()
@@ -99,17 +151,76 @@ function Register() {
     })
   }
 
-  if (!validToken) {
+  if (
+    !invite &&
+    isPending &&
+    !hadTransientValidateError &&
+    !invalidInvite &&
+    !isError
+  ) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
         <div className="w-full max-w-sm text-center">
-          <RouterLink
-            to="/"
-            className="inline-flex flex-col items-center gap-3 font-display text-3xl font-semibold tracking-tight text-foreground"
+          <RegisterBrand />
+          <div className="mt-8 flex justify-center">
+            <Loader2
+              className="h-6 w-6 animate-spin text-muted-foreground"
+              aria-label="Checking invite"
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (showValidateRetry) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+        <div className="w-full max-w-sm text-center">
+          <RegisterBrand />
+          <h1 className="mt-6 text-lg font-semibold">
+            Couldn&apos;t check invite
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {inviteError instanceof Error && inviteError.message
+              ? inviteError.message
+              : "Something went wrong. Please try again."}
+          </p>
+          <Button
+            variant="outline"
+            className="mt-8 w-full"
+            onClick={() => {
+              void refetch()
+            }}
+            disabled={isFetching}
           >
-            <RingMark className="h-10 w-10 text-primary" />
-            Ring
-          </RouterLink>
+            {isFetching ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
+          <div className="mt-4 text-center">
+            <RouterLink
+              to="/login"
+              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Back to login
+            </RouterLink>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (showInvalidInvite || !validToken) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+        <div className="w-full max-w-sm text-center">
+          <RegisterBrand />
           <h1 className="mt-6 text-lg font-semibold">Invite link invalid</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             This invite may have expired, already been used, or the link is
@@ -127,13 +238,7 @@ function Register() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="text-center">
-          <RouterLink
-            to="/"
-            className="inline-flex flex-col items-center gap-3 font-display text-3xl font-semibold tracking-tight text-foreground"
-          >
-            <RingMark className="h-10 w-10 text-primary" />
-            Ring
-          </RouterLink>
+          <RegisterBrand />
           <h1 className="mt-6 text-lg font-semibold">Create your account</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             You&apos;ve been invited to write letters with your group.
