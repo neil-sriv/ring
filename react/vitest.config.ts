@@ -49,6 +49,7 @@ export default defineConfig({
       "src/route-tests/groupLoopsRoute.remount.test.tsx",
       "src/route-tests/groupLoopsTabErrorIsolation.test.tsx",
       "src/route-tests/groupSettingsRoute.remount.test.tsx",
+      "src/route-tests/groupSettingsErrorRecovery.test.tsx",
       "src/route-tests/loopId.remount.test.tsx",
       "src/route-tests/authForms.timeout.test.tsx",
       "src/route-tests/documentTitle.timeout.test.tsx",

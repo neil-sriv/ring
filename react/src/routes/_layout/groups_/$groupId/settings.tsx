@@ -1,7 +1,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { createFileRoute, redirect } from "@tanstack/react-router"
+import { Loader2 } from "lucide-react"
+import { Suspense } from "react"
 import type { GroupLinked } from "../../../../client"
 import { readGroupPartiesGroupGroupApiIdGetOptions } from "../../../../client/@tanstack/react-query.gen"
+import { RouteQueryErrorBoundary } from "../../../../components/Common/RouteQueryErrorBoundary"
 import GroupInformation from "../../../../components/Groups/GroupInformation"
 import GroupLoopSettings from "../../../../components/Groups/GroupLoopSettings"
 import GroupMembershipSettings from "../../../../components/Groups/GroupMembershipSettings"
@@ -53,9 +56,20 @@ const tabsConfig = [
 function GroupSettings() {
   const finalTabs = tabsConfig
   const loadedGroup = Route.useLoaderData()
+  const { groupId } = Route.useParams()
   if (!loadedGroup) {
     return null
   }
+
+  // Tab bodies useSuspenseQuery the same group key. Without a nested
+  // boundary, a failed refetch with an empty cache blanked each tab
+  // (`return null`) while the heading stayed — no Retry. Scope recovery
+  // to the tabs so "Group Settings" + tab list remain usable.
+  const tabSuspenseFallback = (
+    <div className="flex justify-center py-12">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+    </div>
+  )
 
   return (
     <div
@@ -77,7 +91,14 @@ function GroupSettings() {
           </TabsList>
           {finalTabs.map((tab) => (
             <TabsContent key={tab.value} value={tab.value} className="mt-6">
-              <tab.component groupId={loadedGroup.api_identifier} />
+              <RouteQueryErrorBoundary
+                title="Couldn't load group settings"
+                resetKeys={[groupId, tab.value]}
+              >
+                <Suspense fallback={tabSuspenseFallback}>
+                  <tab.component groupId={loadedGroup.api_identifier} />
+                </Suspense>
+              </RouteQueryErrorBoundary>
             </TabsContent>
           ))}
         </Tabs>
