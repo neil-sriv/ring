@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import type { UserUnlinked } from "../../client"
@@ -13,17 +13,13 @@ function GroupMembershipSettings({ groupId }: { groupId: string }) {
   const [memberToRemove, setMemberToRemove] = useState<UserUnlinked | null>(
     null,
   )
-  // Subscribe to the group query so remove-member refetch updates this list.
-  // getQueryData alone does not re-render when the cache is invalidated.
-  const { data: group } = useQuery({
+  // Suspense + RouteQueryErrorBoundary on the settings route: empty/error
+  // cache no longer blanks this tab with `return null`.
+  const { data: group } = useSuspenseQuery({
     ...readGroupPartiesGroupGroupApiIdGetOptions({
       path: { group_api_id: groupId },
     }),
   })
-
-  if (group === undefined) {
-    return null
-  }
 
   const canRemoveMember = (member: UserUnlinked) => {
     return member.api_identifier !== group.admin.api_identifier

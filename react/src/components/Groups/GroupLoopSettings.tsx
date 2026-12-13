@@ -1,7 +1,11 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import {
   Controller,
@@ -66,26 +70,19 @@ function formValuesFromGroup(group: GroupLinked): FormData {
   }
 }
 
-const EMPTY_FORM_VALUES: FormData = {
-  questions: [],
-  cycle_length: 1,
-  min_responder_percent: DEFAULT_MIN_RESPONDER_PERCENT,
-}
-
 function GroupLoopSettings({ groupId }: { groupId: string }) {
   const queryClient = useQueryClient()
   const showToast = useCustomToast()
   const [editMode, setEditMode] = useState(false)
   const router = useRouter()
-  // Subscribe so view-mode cycle / questions update when the group query is
-  // refetched or overwritten in cache. getQueryData alone never re-renders.
-  const { data: group } = useQuery({
+  // Suspense + RouteQueryErrorBoundary on the settings route: empty/error
+  // cache no longer blanks this tab with `return null`.
+  const { data: group } = useSuspenseQuery({
     ...readGroupPartiesGroupGroupApiIdGetOptions({
       path: { group_api_id: groupId },
     }),
   })
 
-  // Hooks must run unconditionally — never after the group early-return below.
   const {
     handleSubmit,
     reset,
@@ -95,7 +92,7 @@ function GroupLoopSettings({ groupId }: { groupId: string }) {
   } = useForm<FormData>({
     mode: "onBlur",
     criteriaMode: "all",
-    defaultValues: group ? formValuesFromGroup(group) : EMPTY_FORM_VALUES,
+    defaultValues: formValuesFromGroup(group),
   })
 
   const { fields, append, remove } = useFieldArray({
@@ -116,26 +113,19 @@ function GroupLoopSettings({ groupId }: { groupId: string }) {
     ...updateGroupPartiesGroupGroupApiIdPatchMutation(),
   })
 
-  // Hooks now run before the group early-return, so `group` can still be
-  // undefined on the first render and `defaultValues` falls back to
-  // `EMPTY_FORM_VALUES`. Seed the form once the group arrives, then leave it
-  // alone — matching the pre-refactor behaviour, where `defaultValues` was read
-  // from `group` exactly once. `enterEditMode` re-seeds from the freshest group
-  // anyway, so re-syncing on every later group object would only risk clobbering
-  // in-progress edits.
+  // Seed once from the suspended group, then leave the form alone —
+  // matching prior behaviour. `enterEditMode` re-seeds from the freshest
+  // group anyway, so re-syncing on every later group object would only
+  // risk clobbering in-progress edits.
   const didSeedFormRef = useRef(false)
   useEffect(() => {
-    if (!group || didSeedFormRef.current) {
+    if (didSeedFormRef.current) {
       return
     }
     didSeedFormRef.current = true
     reset(formValuesFromGroup(group))
   }, [group, reset])
   const submitOnce = useSubmitOnce()
-
-  if (group === undefined) {
-    return null
-  }
 
   const refreshGroup = async () => {
     queryClient.invalidateQueries({

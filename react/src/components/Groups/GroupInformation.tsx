@@ -1,7 +1,12 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import type { AxiosError } from "axios"
 import { Loader2 } from "lucide-react"
@@ -37,9 +42,9 @@ function GroupInformation({ groupId }: { groupId: string }) {
   const showToast = useCustomToast()
   const router = useRouter()
   const [editMode, setEditMode] = useState(false)
-  // Subscribe to the group query so cache writes (e.g. Edit Group rename via
-  // setQueryData) re-render this view. getQueryData alone never re-renders.
-  const { data: group } = useQuery({
+  // Suspense + RouteQueryErrorBoundary on the settings route: empty/error
+  // cache no longer blanks this tab with `return null`.
+  const { data: group } = useSuspenseQuery({
     ...readGroupPartiesGroupGroupApiIdGetOptions({
       path: { group_api_id: groupId },
     }),
@@ -49,7 +54,6 @@ function GroupInformation({ groupId }: { groupId: string }) {
     ...readUserMePartiesMeGetOptions(),
   })
 
-  // Hooks must run unconditionally — never after the group early-return below.
   const {
     register,
     handleSubmit,
@@ -59,12 +63,12 @@ function GroupInformation({ groupId }: { groupId: string }) {
     mode: "onBlur",
     criteriaMode: "all",
     defaultValues: {
-      name: group?.name ?? "",
+      name: group.name,
     },
   })
 
   useEffect(() => {
-    if (!group || editMode) {
+    if (editMode) {
       return
     }
     reset({ name: group.name })
@@ -74,10 +78,6 @@ function GroupInformation({ groupId }: { groupId: string }) {
     ...updateGroupPartiesGroupGroupApiIdPatchMutation(),
   })
   const submitOnce = useSubmitOnce()
-
-  if (group === undefined) {
-    return null
-  }
 
   const refreshCaches = async (updatedName: string) => {
     // Settings uses ensureQueryData in beforeLoad; write the new name so the
