@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { AxiosError } from "axios"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
@@ -14,12 +14,13 @@ import {
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   listLettersLettersLettersGetQueryKey,
   readLetterLettersLetterLetterApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
 import { useAutoResizeTextarea } from "../../hooks/useAutoResizeTextarea"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
+import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 
 // Axios leaves timeout at 0, so a hung late-answer submit never rejects and
 // isSaving stays true. This write is a small JSON body; uploads keep the
@@ -38,9 +39,8 @@ function LateAnswerQuestion({
   const queryClient = useQueryClient()
   // Subscribe so late-answer UI tracks /me (e.g. after profile save). getQueryData
   // alone never re-renders this component when the cache is overwritten.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
+    useCurrentUserQuery()
   const showToast = useCustomToast()
   const [responseText, setResponseText] = useState("")
   const textareaRef = useAutoResizeTextarea(responseText)
@@ -106,8 +106,23 @@ function LateAnswerQuestion({
     },
   })
 
-  if (!currentUser) {
-    return <div>Loading...</div>
+  if (showMeRetry) {
+    return (
+      <div className="my-5">
+        <MeQueryErrorBanner
+          className="mb-0"
+          onRetry={() => {
+            void refetch()
+          }}
+          isRetrying={isFetching}
+          description="Retry to answer this question."
+        />
+      </div>
+    )
+  }
+
+  if (isMePending || !currentUser) {
+    return <div className="my-5 text-sm text-muted-foreground">Loading...</div>
   }
 
   const hasResponded = question.responses.some(

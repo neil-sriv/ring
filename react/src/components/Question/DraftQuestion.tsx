@@ -13,7 +13,6 @@ import { Textarea } from "@/components/ui/textarea"
 import {
   type QueryClient,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
 import type { AxiosError } from "axios"
@@ -34,9 +33,9 @@ import {
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   listLettersLettersLettersGetQueryKey,
   readLetterLettersLetterLetterApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
 import { useAutoResizeTextarea } from "../../hooks/useAutoResizeTextarea"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -44,6 +43,7 @@ import {
   REQUEST_TIMEOUT_MS,
   UPLOAD_REQUEST_TIMEOUT_MS,
 } from "../../util/requestTimeout"
+import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import {
   S3Image,
   S3Video,
@@ -381,9 +381,8 @@ function DraftQuestion({
   // Subscribe so response matching, author checks, and optimistic participant
   // fields stay correct if /me is rewritten mid-session (e.g. impersonation).
   // getQueryData alone never re-renders this question card.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
+    useCurrentUserQuery()
   const showToast = useCustomToast()
   const [deleteOpen, setDeleteOpen] = useState(false)
   // Multi-file upload calls newHandleUpload once per file before `question`
@@ -425,8 +424,31 @@ function DraftQuestion({
     },
   })
 
-  if (!currentUser) {
-    return <div>loading...</div>
+  if (showMeRetry) {
+    return (
+      <div className="my-4 space-y-3">
+        {question.author != null && (
+          <p className="text-xs text-muted-foreground">
+            {question.author.name} asked:
+          </p>
+        )}
+        <h3 className="font-display text-base font-medium leading-relaxed">
+          {question.question_text}
+        </h3>
+        <MeQueryErrorBanner
+          className="mb-0"
+          onRetry={() => {
+            void refetch()
+          }}
+          isRetrying={isFetching}
+          description="Retry to answer or edit this question."
+        />
+      </div>
+    )
+  }
+
+  if (isMePending || !currentUser) {
+    return <div className="text-sm text-muted-foreground">loading...</div>
   }
   const response = question.responses.find(
     (response) =>

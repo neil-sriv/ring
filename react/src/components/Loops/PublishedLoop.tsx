@@ -1,10 +1,9 @@
 import { Button } from "@/components/ui/button"
-import { useQuery } from "@tanstack/react-query"
-import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import type { PublicLetter } from "../../client"
-import { readUserMePartiesMeGetOptions } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { questionsInDisplayOrder } from "../../util/questionOrder"
+import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import LateAnswerQuestion from "../Question/LateAnswerQuestion"
 import PublishedQuestion from "../Question/PublishedQuestion"
 
@@ -14,15 +13,8 @@ function PublishedLoop({ loop }: { loop: PublicLetter }) {
   // overwritten in cache. getQueryData alone never re-renders this view.
   // Do not block the published letter body on /me — a failed or pending
   // profile fetch used to leave this page stuck on "Loading...".
-  const {
-    data: currentUser,
-    isPending,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
+    useCurrentUserQuery()
 
   const questions = questionsInDisplayOrder(loop.questions)
 
@@ -37,41 +29,20 @@ function PublishedLoop({ loop }: { loop: PublicLetter }) {
     : []
 
   const hasUnansweredQuestions = unansweredQuestions.length > 0
-  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
-  const showMeRetry = isError && !currentUser
 
   return (
     <div className="w-full">
       {showMeRetry && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-4">
-          <div>
-            <p className="text-sm font-semibold">Couldn't load your profile</p>
-            <p className="text-sm text-muted-foreground">
-              The letter below is still available. Retry to check for late
-              answers.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void refetch()
-            }}
-            disabled={isFetching}
-          >
-            {isFetching ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Retrying...
-              </>
-            ) : (
-              "Retry"
-            )}
-          </Button>
-        </div>
+        <MeQueryErrorBanner
+          onRetry={() => {
+            void refetch()
+          }}
+          isRetrying={isFetching}
+          description="The letter below is still available. Retry to check for late answers."
+        />
       )}
 
-      {isPending && !currentUser && !isError && (
+      {isMePending && (
         <div className="mb-6 text-sm text-muted-foreground">
           Checking for late answers…
         </div>

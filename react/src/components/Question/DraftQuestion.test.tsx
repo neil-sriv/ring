@@ -143,9 +143,73 @@ function deleteButton(): HTMLButtonElement | null {
   }) as HTMLButtonElement | null
 }
 
+function ok<T>(data: T) {
+  return {
+    data,
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: {},
+  } as AxiosResponse<T>
+}
+
+function renderQuestionWithoutMe({
+  author = me,
+}: {
+  author?: UserUnlinked | null
+} = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <DraftQuestion
+        question={question(author)}
+        loopApiId="lttr_test"
+        letterStatus="IN_PROGRESS"
+      />
+      <Toaster />
+    </QueryClientProvider>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+})
+
+describe("DraftQuestion /me recovery", () => {
+  it("shows Retry instead of stuck loading when /me fails", async () => {
+    vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
+
+    renderQuestionWithoutMe()
+
+    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
+    expect(screen.getByText("One good thing?")).toBeTruthy()
+    expect(screen.queryByText("loading...")).toBeNull()
+  })
+
+  it("recovers the answer form after Retry succeeds", async () => {
+    vi.spyOn(client, "get")
+      .mockRejectedValueOnce(serverError("boom"))
+      .mockResolvedValueOnce(ok(currentUser))
+
+    renderQuestionWithoutMe()
+
+    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+
+    await waitFor(() => {
+      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    })
+    expect(
+      await screen.findByPlaceholderText("Type your response..."),
+    ).toBeTruthy()
+  })
 })
 
 describe("DraftQuestion delete", () => {
