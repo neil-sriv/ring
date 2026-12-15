@@ -2,13 +2,12 @@ import { Plus } from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import type { GroupLinked, MinimalLetter } from "../../client"
-import {
-  listLettersLettersLettersGetQueryKey,
-  readUserMePartiesMeGetOptions,
-} from "../../client/@tanstack/react-query.gen"
+import { listLettersLettersLettersGetQueryKey } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
+import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import AddLetter from "./AddLoop"
 
 type LoopNavProps = {
@@ -24,9 +23,10 @@ function LoopNav(props: LoopNavProps): JSX.Element {
   const router = useRouter()
   // Subscribe so admin chrome ("Start Next Loop") updates when /me is
   // refetched or overwritten in cache. getQueryData alone never re-renders.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  // Soft-fail: a mid-session /me error used to hide Start Next Loop with no
+  // recovery until a full remount/navigation restored the profile query.
+  const { currentUser, isFetching, refetch, showMeRetry } =
+    useCurrentUserQuery()
 
   const onClick = (): void => {
     queryClient.invalidateQueries({
@@ -39,18 +39,30 @@ function LoopNav(props: LoopNavProps): JSX.Element {
   }
   return (
     <>
-      <div className="flex">
-        {props.group.admin.api_identifier === currentUser?.api_identifier && (
-          <Button onClick={() => onClick()} disabled={!enabled}>
-            <Plus className="h-4 w-4" />
-            {enabled ? "Start Next Loop" : "Upcoming loop scheduled"}
-          </Button>
+      <div className="flex flex-col gap-3">
+        {showMeRetry && (
+          <MeQueryErrorBanner
+            onRetry={() => {
+              void refetch()
+            }}
+            isRetrying={isFetching}
+            description="Retry to restore admin actions like starting the next loop."
+            className="mb-0"
+          />
         )}
-        <AddLetter
-          isOpen={addLetterOpen}
-          onClose={() => setAddLetterOpen(false)}
-          groupApiId={props.group.api_identifier}
-        />
+        <div className="flex">
+          {props.group.admin.api_identifier === currentUser?.api_identifier && (
+            <Button onClick={() => onClick()} disabled={!enabled}>
+              <Plus className="h-4 w-4" />
+              {enabled ? "Start Next Loop" : "Upcoming loop scheduled"}
+            </Button>
+          )}
+          <AddLetter
+            isOpen={addLetterOpen}
+            onClose={() => setAddLetterOpen(false)}
+            groupApiId={props.group.api_identifier}
+          />
+        </div>
       </div>
     </>
   )
