@@ -181,7 +181,68 @@ describe("ImpersonateUser dialog", () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it("forgets the last-known /me identity before fetching the impersonated user", async () => {
+  it("forgets Ada before the impersonated /me GET resolves", async () => {
+    const admin = {
+      email: "ada@example.com",
+      name: "Ada",
+      api_identifier: "usr_ada",
+      admin: true,
+      groups: [],
+    } satisfies UserLinked
+    const held = { current: undefined as QueryClient | undefined }
+    let releaseMe: ((value: unknown) => void) | undefined
+    vi.spyOn(client, "post").mockResolvedValue({
+      data: { access_token: "impersonation-token", token_type: "bearer" },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    } as Awaited<ReturnType<typeof client.post>>)
+    vi.spyOn(client, "get").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          releaseMe = resolve
+        }) as ReturnType<typeof client.get>,
+    )
+
+    render(
+      <ImpersonateUserHarness
+        onClient={(qc) => {
+          held.current = qc
+          rememberCurrentUser(qc, admin)
+        }}
+      />,
+    )
+
+    const queryClient = held.current
+    if (!queryClient) {
+      throw new Error("expected QueryClient from ImpersonateUserHarness")
+    }
+    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_ada")
+
+    fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
+
+    await waitFor(() => {
+      expect(releaseMe).toBeDefined()
+      expect(peekLastKnownCurrentUser(queryClient)).toBeUndefined()
+    })
+    expect(navigate).not.toHaveBeenCalled()
+
+    releaseMe?.({
+      data: impersonatedMe,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    })
+
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith({ to: "/" })
+    })
+    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_bob")
+  })
+
+  it("does not restore Ada when impersonated /me returns 500", async () => {
     const admin = {
       email: "ada@example.com",
       name: "Ada",
@@ -197,19 +258,13 @@ describe("ImpersonateUser dialog", () => {
       headers: {},
       config: {},
     } as Awaited<ReturnType<typeof client.post>>)
-    vi.spyOn(client, "get").mockResolvedValue({
-      data: impersonatedMe,
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config: {},
-    } as Awaited<ReturnType<typeof client.get>>)
+    vi.spyOn(client, "get").mockRejectedValue(serverError("me exploded"))
 
     render(
       <ImpersonateUserHarness
-        onClient={(client) => {
-          held.current = client
-          rememberCurrentUser(client, admin)
+        onClient={(qc) => {
+          held.current = qc
+          rememberCurrentUser(qc, admin)
         }}
       />,
     )
@@ -218,13 +273,13 @@ describe("ImpersonateUser dialog", () => {
     if (!queryClient) {
       throw new Error("expected QueryClient from ImpersonateUserHarness")
     }
-    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_ada")
 
     fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
 
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith({ to: "/" })
     })
-    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_bob")
+    expect(localStorage.getItem("access_token")).toBe("impersonation-token")
+    expect(peekLastKnownCurrentUser(queryClient)).toBeUndefined()
   })
 })
