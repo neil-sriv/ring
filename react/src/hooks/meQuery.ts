@@ -1,4 +1,4 @@
-import type { Query, QueryClient } from "@tanstack/react-query"
+import { queryOptions, type QueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
 
 import type { UserLinked } from "../client"
@@ -52,13 +52,13 @@ export function forgetCurrentUser(queryClient: QueryClient): void {
 const isVitest = import.meta.env.MODE === "test"
 
 export function currentUserQueryOptions() {
-  return {
+  return queryOptions({
     ...readUserMePartiesMeGetOptions(),
     retry: isVitest ? false : shouldRetryMeQuery,
     retryDelay: isVitest ? 0 : meQueryRetryDelay,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: (query: Query): number | false => {
+    refetchInterval: (query) => {
       if (isVitest || query.state.status !== "error") {
         return false
       }
@@ -67,5 +67,5 @@ export function currentUserQueryOptions() {
       }
       return ME_ERROR_REFETCH_MS
     },
-  }
+  })
 }
