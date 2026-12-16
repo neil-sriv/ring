@@ -43,7 +43,6 @@ import {
   REQUEST_TIMEOUT_MS,
   UPLOAD_REQUEST_TIMEOUT_MS,
 } from "../../util/requestTimeout"
-import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import {
   S3Image,
   S3Video,
@@ -381,8 +380,7 @@ function DraftQuestion({
   // Subscribe so response matching, author checks, and optimistic participant
   // fields stay correct if /me is rewritten mid-session (e.g. impersonation).
   // getQueryData alone never re-renders this question card.
-  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
-    useCurrentUserQuery()
+  const { currentUser, isMePending } = useCurrentUserQuery()
   const showToast = useCustomToast()
   const [deleteOpen, setDeleteOpen] = useState(false)
   // Multi-file upload calls newHandleUpload once per file before `question`
@@ -424,7 +422,7 @@ function DraftQuestion({
     },
   })
 
-  if (showMeRetry) {
+  if (isMePending || !currentUser) {
     return (
       <div className="my-4 space-y-3">
         {question.author != null && (
@@ -435,20 +433,11 @@ function DraftQuestion({
         <h3 className="font-display text-base font-medium leading-relaxed">
           {question.question_text}
         </h3>
-        <MeQueryErrorBanner
-          className="mb-0"
-          onRetry={() => {
-            void refetch()
-          }}
-          isRetrying={isFetching}
-          description="Retry to answer or edit this question."
-        />
+        {isMePending ? (
+          <div className="text-sm text-muted-foreground">loading...</div>
+        ) : null}
       </div>
     )
-  }
-
-  if (isMePending || !currentUser) {
-    return <div className="text-sm text-muted-foreground">loading...</div>
   }
   const response = question.responses.find(
     (response) =>

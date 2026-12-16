@@ -21,7 +21,6 @@ import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { emailPattern, formatApiErrorDetail } from "../../util/misc"
 
-import { MeQueryErrorBanner } from "@/components/Common/MeQueryErrorBanner"
 import { PushNotificationSettings } from "@/components/Common/PushOffer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,8 +37,7 @@ const UserInformation = () => {
   const [editMode, setEditMode] = useState(false)
   // Subscribe so view-mode name/email update when /me refetches after save.
   // getQueryData alone would leave the page stuck on the pre-save values.
-  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
-    useCurrentUserQuery()
+  const { currentUser, isMePending } = useCurrentUserQuery()
   const {
     register,
     handleSubmit,
@@ -140,33 +138,14 @@ const UserInformation = () => {
 
   const isSaving = isSubmitting || mutation.isPending || submitOnce.pending
 
-  if (showMeRetry) {
+  if (!currentUser) {
     return (
       <div className="flex w-full flex-col gap-10">
         <section>
           <h3 className="text-base font-semibold">My profile</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your name and email, as other members see them.
+          <p className="mt-5 text-sm text-muted-foreground">
+            {isMePending ? "Loading..." : "Profile will appear once it loads."}
           </p>
-          <MeQueryErrorBanner
-            className="mt-5 mb-0"
-            onRetry={() => {
-              void refetch()
-            }}
-            isRetrying={isFetching}
-            description="Retry to load your name and email."
-          />
-        </section>
-      </div>
-    )
-  }
-
-  if (isMePending && !currentUser) {
-    return (
-      <div className="flex w-full flex-col gap-10">
-        <section>
-          <h3 className="text-base font-semibold">My profile</h3>
-          <p className="mt-5 text-sm text-muted-foreground">Loading...</p>
         </section>
       </div>
     )

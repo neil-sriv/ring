@@ -74,16 +74,6 @@ function LateAnswerHarness() {
   )
 }
 
-function ok<T>(data: T) {
-  return {
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config: {},
-  } as AxiosResponse<T>
-}
-
 function LateAnswerWithoutMeHarness() {
   const [queryClient] = useState(
     () =>
@@ -108,35 +98,19 @@ afterEach(() => {
 })
 
 describe("LateAnswerQuestion /me recovery", () => {
-  it("shows Retry instead of stuck Loading when /me fails", async () => {
+  it("does not mount a local /me Retry banner when /me fails", async () => {
     vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
 
     render(<LateAnswerWithoutMeHarness />)
 
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
-    expect(screen.queryByText("Loading...")).toBeNull()
+    await waitFor(() => {
+      expect(screen.queryByText("Loading...")).toBeNull()
+    })
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
     expect(
       screen.queryByPlaceholderText("Add your late answer here..."),
     ).toBeNull()
-  })
-
-  it("recovers the late-answer form after Retry succeeds", async () => {
-    vi.spyOn(client, "get")
-      .mockRejectedValueOnce(serverError("boom"))
-      .mockResolvedValueOnce(ok(me))
-
-    render(<LateAnswerWithoutMeHarness />)
-
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-
-    await waitFor(() => {
-      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
-    })
-    expect(
-      await screen.findByPlaceholderText("Add your late answer here..."),
-    ).toBeTruthy()
   })
 })
 

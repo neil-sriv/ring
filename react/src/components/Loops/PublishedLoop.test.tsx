@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { AxiosError, type AxiosResponse } from "axios"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -115,37 +109,18 @@ afterEach(() => {
 })
 
 describe("PublishedLoop", () => {
-  it("keeps the letter readable and shows Retry when /me fails", async () => {
+  it("keeps the letter readable without a local /me Retry banner", async () => {
     vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
 
     render(<PublishedLoopHarness loop={publishedLoop} />)
 
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
-    expect(screen.getByText("All Questions and Responses")).toBeTruthy()
+    expect(await screen.findByText("All Questions and Responses")).toBeTruthy()
     expect(screen.getByText("What did you forget?")).toBeTruthy()
     expect(screen.getByText("Keys.")).toBeTruthy()
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
     expect(screen.queryByText("Loading...")).toBeNull()
     expect(screen.queryByText("Late Answers Available")).toBeNull()
-  })
-
-  it("recovers late answers after Retry succeeds", async () => {
-    const getSpy = vi
-      .spyOn(client, "get")
-      .mockRejectedValueOnce(serverError("boom"))
-      .mockResolvedValueOnce(ok(meUser))
-
-    render(<PublishedLoopHarness loop={publishedLoop} />)
-
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-
-    await waitFor(() => {
-      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
-    })
-    expect(await screen.findByText("Late Answers Available")).toBeTruthy()
-    expect(screen.getByText("All Questions and Responses")).toBeTruthy()
-    expect(getSpy.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
   it("shows Late Answers when /me succeeds without failing first", async () => {

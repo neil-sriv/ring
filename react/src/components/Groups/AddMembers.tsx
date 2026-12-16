@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { useEffect } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
@@ -14,8 +14,8 @@ import {
   listGroupsPartiesGroupsGetQueryKey,
   listLettersLettersLettersGetQueryKey,
   readGroupPartiesGroupGroupApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { isGroupLetterDetailQuery } from "../../util/letterQueryCache"
@@ -55,9 +55,7 @@ const AddMembers = ({ group, isOpen, onClose }: AddMembersProps) => {
   const showToast = useCustomToast()
   // Subscribe so listGroups invalidation keys track /me. getQueryData alone
   // never re-renders this dialog when the cache is overwritten.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const {
     register,
     handleSubmit,

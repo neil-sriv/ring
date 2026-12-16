@@ -143,16 +143,6 @@ function deleteButton(): HTMLButtonElement | null {
   }) as HTMLButtonElement | null
 }
 
-function ok<T>(data: T) {
-  return {
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config: {},
-  } as AxiosResponse<T>
-}
-
 function renderQuestionWithoutMe({
   author = me,
 }: {
@@ -182,33 +172,17 @@ afterEach(() => {
 })
 
 describe("DraftQuestion /me recovery", () => {
-  it("shows Retry instead of stuck loading when /me fails", async () => {
+  it("does not mount a local /me Retry banner when /me fails", async () => {
     vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
 
     renderQuestionWithoutMe()
 
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
-    expect(screen.getByText("One good thing?")).toBeTruthy()
-    expect(screen.queryByText("loading...")).toBeNull()
-  })
-
-  it("recovers the answer form after Retry succeeds", async () => {
-    vi.spyOn(client, "get")
-      .mockRejectedValueOnce(serverError("boom"))
-      .mockResolvedValueOnce(ok(currentUser))
-
-    renderQuestionWithoutMe()
-
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-
+    expect(await screen.findByText("One good thing?")).toBeTruthy()
     await waitFor(() => {
-      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+      expect(screen.queryByText("loading...")).toBeNull()
     })
-    expect(
-      await screen.findByPlaceholderText("Type your response..."),
-    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
   })
 })
 

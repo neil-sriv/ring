@@ -12,6 +12,7 @@ import type { UserLinked } from "../client"
 import { client } from "../client/client.gen"
 import { routeTree } from "../routeTree.gen"
 import { Route as LayoutRoute } from "../routes/_layout"
+import { Route as GroupsRoute } from "../routes/_layout/groups"
 
 const currentUser = {
   email: "ada@example.com",
@@ -67,11 +68,14 @@ function installClient(meStatus: number) {
     if (url.includes("/spotify/status")) {
       return ok({ configured: false, linked: false })
     }
+    if (url.includes("/parties/groups")) {
+      return ok([])
+    }
     throw new Error(`unexpected GET ${url}`)
   }) as typeof client.get)
 }
 
-async function renderHome() {
+async function renderPath(pathname: string) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -85,7 +89,7 @@ async function renderHome() {
   })
   const router = createRouter({
     routeTree,
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history: createMemoryHistory({ initialEntries: [pathname] }),
     context: {
       queryClient,
       auth: { user: undefined, isAuthenticated: false },
@@ -124,7 +128,7 @@ afterEach(() => {
 describe("_layout /me beforeLoad and banner", () => {
   it("stays in the app shell with the profile banner on a 500 /me failure", async () => {
     installClient(500)
-    const { router } = await renderHome()
+    const { router } = await renderPath("/")
 
     expect(router.state.location.pathname).toBe("/")
     expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
@@ -151,5 +155,30 @@ describe("_layout /me beforeLoad and banner", () => {
   it("does not redirect beforeLoad on a 500 /me failure", async () => {
     installClient(500)
     await expect(runBeforeLoad("/groups")).resolves.toBeUndefined()
+  })
+
+  it("does not redirect the /groups loader when auth.user is missing", () => {
+    const loader = GroupsRoute.options.loader
+    expect(loader).toBeDefined()
+    const result = loader?.({
+      context: {
+        queryClient: new QueryClient(),
+        auth: { user: undefined, isAuthenticated: false },
+      },
+    } as Parameters<NonNullable<typeof GroupsRoute.options.loader>>[0])
+    expect(result).toBeUndefined()
+  })
+
+  it("keeps /groups in the shell with one profile banner on a 500 /me failure", async () => {
+    installClient(500)
+    const { router } = await renderPath("/groups")
+
+    expect(router.state.location.pathname).toBe("/groups")
+    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
+    expect(screen.getAllByText("Couldn't load your profile")).toHaveLength(1)
+    expect(
+      await screen.findByText("Groups will appear once your profile loads."),
+    ).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Welcome back" })).toBeNull()
   })
 })
