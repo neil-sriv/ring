@@ -1,9 +1,8 @@
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { MinimalLetter, PublicLetter } from "../../client"
-import { readUserMePartiesMeGetOptions } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { getLoopDisplayTitle } from "../../util/loopDisplay"
 import { formatResponderProgress } from "../../util/loopResponderProgress"
 
@@ -16,9 +15,7 @@ export function LoopCard(props: {
   // Subscribe so unanswered badges update when /me loads or is rewritten in
   // cache (e.g. impersonation). getQueryData alone never re-renders this card,
   // so a mount before /me is cached can leave unansweredCount stuck at 0.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
 
   const sendDate = new Date(props.loop.send_at)
 

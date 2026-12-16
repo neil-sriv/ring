@@ -1,10 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import {
-  Link,
-  createFileRoute,
-  redirect,
-  useNavigate,
-} from "@tanstack/react-router"
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -24,25 +19,34 @@ import ActionsMenu from "../../components/Common/ActionsMenu"
 import Navbar from "../../components/Common/Navbar"
 import { RouteQueryErrorBoundary } from "../../components/Common/RouteQueryErrorBoundary"
 import AddGroup from "../../components/Groups/AddGroup"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 
 export const Route = createFileRoute("/_layout/groups")({
   component: Groups,
-  // _layout already redirects unauthenticated callers; keep a soft
-  // redirect here instead of throwing a raw Error if auth.user is missing.
-  loader: ({ context }) => {
-    if (!context.auth.user) {
-      throw redirect({ to: "/login" })
-    }
-    return context.auth.user
-  },
+  loader: ({ context }) => context.auth.user,
 })
 
 function GroupTableBody() {
-  const currentUser = Route.useLoaderData<UserLinked>()
+  const loadedUser = Route.useLoaderData<UserLinked | undefined>()
+  const { currentUser: liveUser } = useCurrentUserQuery()
+  const currentUser = liveUser ?? loadedUser
+
+  if (!currentUser?.api_identifier) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Groups will appear once your profile loads.
+      </p>
+    )
+  }
+
+  return <GroupTableRows currentUser={currentUser} />
+}
+
+function GroupTableRows({ currentUser }: { currentUser: UserLinked }) {
   const navigate = useNavigate()
   const { data: groups } = useSuspenseQuery({
     ...listGroupsPartiesGroupsGetOptions({
-      query: { user_api_id: currentUser?.api_identifier },
+      query: { user_api_id: currentUser.api_identifier },
     }),
   })
   const [isAddGroupOpen, setIsAddGroupOpen] = useState(false)

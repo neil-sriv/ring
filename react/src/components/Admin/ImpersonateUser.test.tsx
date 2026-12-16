@@ -13,6 +13,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { UserLinked } from "../../client"
 import { client } from "../../client/client.gen"
+import {
+  peekLastKnownCurrentUser,
+  rememberCurrentUser,
+} from "../../hooks/meQuery"
 import ImpersonateUser from "./ImpersonateUser"
 
 const navigate = vi.fn()
@@ -50,17 +54,22 @@ function serverError(detail: string) {
   return error
 }
 
-function ImpersonateUserHarness() {
+function ImpersonateUserHarness({
+  onClient,
+}: {
+  onClient?: (queryClient: QueryClient) => void
+} = {}) {
   const [open, setOpen] = useState(true)
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: { retry: false },
-          mutations: { retry: false },
-        },
-      }),
-  )
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    onClient?.(client)
+    return client
+  })
   return (
     <QueryClientProvider client={queryClient}>
       <ImpersonateUser
@@ -170,5 +179,52 @@ describe("ImpersonateUser dialog", () => {
       expect(screen.queryByRole("dialog")).toBeNull()
     })
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it("forgets the last-known /me identity before fetching the impersonated user", async () => {
+    const admin = {
+      email: "ada@example.com",
+      name: "Ada",
+      api_identifier: "usr_ada",
+      admin: true,
+      groups: [],
+    } satisfies UserLinked
+    let queryClient: QueryClient | undefined
+    vi.spyOn(client, "post").mockResolvedValue({
+      data: { access_token: "impersonation-token", token_type: "bearer" },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    } as Awaited<ReturnType<typeof client.post>>)
+    vi.spyOn(client, "get").mockResolvedValue({
+      data: impersonatedMe,
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    } as Awaited<ReturnType<typeof client.get>>)
+
+    render(
+      <ImpersonateUserHarness
+        onClient={(client) => {
+          queryClient = client
+          rememberCurrentUser(client, admin)
+        }}
+      />,
+    )
+
+    expect(
+      peekLastKnownCurrentUser(queryClient as QueryClient)?.api_identifier,
+    ).toBe("usr_ada")
+
+    fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
+
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith({ to: "/" })
+    })
+    expect(
+      peekLastKnownCurrentUser(queryClient as QueryClient)?.api_identifier,
+    ).toBe("usr_bob")
   })
 })

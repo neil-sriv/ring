@@ -7,7 +7,6 @@ import { useRouter } from "@tanstack/react-router"
 import type { GroupLinked, MinimalLetter } from "../../client"
 import { listLettersLettersLettersGetQueryKey } from "../../client/@tanstack/react-query.gen"
 import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
-import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import AddLetter from "./AddLoop"
 
 type LoopNavProps = {
@@ -25,8 +24,7 @@ function LoopNav(props: LoopNavProps): JSX.Element {
   // refetched or overwritten in cache. getQueryData alone never re-renders.
   // Soft-fail: a mid-session /me error used to hide Start Next Loop with no
   // recovery until a full remount/navigation restored the profile query.
-  const { currentUser, isFetching, refetch, showMeRetry } =
-    useCurrentUserQuery()
+  const { currentUser } = useCurrentUserQuery()
 
   const onClick = (): void => {
     queryClient.invalidateQueries({
@@ -40,16 +38,6 @@ function LoopNav(props: LoopNavProps): JSX.Element {
   return (
     <>
       <div className="flex flex-col gap-3">
-        {showMeRetry && (
-          <MeQueryErrorBanner
-            onRetry={() => {
-              void refetch()
-            }}
-            isRetrying={isFetching}
-            description="Retry to restore admin actions like starting the next loop."
-            className="mb-0"
-          />
-        )}
         <div className="flex">
           {props.group.admin.api_identifier === currentUser?.api_identifier && (
             <Button onClick={() => onClick()} disabled={!enabled}>

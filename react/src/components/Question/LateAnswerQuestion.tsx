@@ -20,7 +20,6 @@ import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
-import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 
 // Axios leaves timeout at 0, so a hung late-answer submit never rejects and
 // isSaving stays true. This write is a small JSON body; uploads keep the
@@ -39,8 +38,7 @@ function LateAnswerQuestion({
   const queryClient = useQueryClient()
   // Subscribe so late-answer UI tracks /me (e.g. after profile save). getQueryData
   // alone never re-renders this component when the cache is overwritten.
-  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
-    useCurrentUserQuery()
+  const { currentUser, isMePending } = useCurrentUserQuery()
   const showToast = useCustomToast()
   const [responseText, setResponseText] = useState("")
   const textareaRef = useAutoResizeTextarea(responseText)
@@ -106,23 +104,12 @@ function LateAnswerQuestion({
     },
   })
 
-  if (showMeRetry) {
-    return (
-      <div className="my-5">
-        <MeQueryErrorBanner
-          className="mb-0"
-          onRetry={() => {
-            void refetch()
-          }}
-          isRetrying={isFetching}
-          description="Retry to answer this question."
-        />
-      </div>
-    )
+  if (isMePending) {
+    return <div className="my-5 text-sm text-muted-foreground">Loading...</div>
   }
 
-  if (isMePending || !currentUser) {
-    return <div className="my-5 text-sm text-muted-foreground">Loading...</div>
+  if (!currentUser) {
+    return <div className="my-5" />
   }
 
   const hasResponded = question.responses.some(

@@ -3,7 +3,6 @@ import { useState } from "react"
 import type { PublicLetter } from "../../client"
 import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { questionsInDisplayOrder } from "../../util/questionOrder"
-import { MeQueryErrorBanner } from "../Common/MeQueryErrorBanner"
 import LateAnswerQuestion from "../Question/LateAnswerQuestion"
 import PublishedQuestion from "../Question/PublishedQuestion"
 
@@ -13,8 +12,7 @@ function PublishedLoop({ loop }: { loop: PublicLetter }) {
   // overwritten in cache. getQueryData alone never re-renders this view.
   // Do not block the published letter body on /me — a failed or pending
   // profile fetch used to leave this page stuck on "Loading...".
-  const { currentUser, isFetching, refetch, showMeRetry, isMePending } =
-    useCurrentUserQuery()
+  const { currentUser, isMePending } = useCurrentUserQuery()
 
   const questions = questionsInDisplayOrder(loop.questions)
 
@@ -32,16 +30,6 @@ function PublishedLoop({ loop }: { loop: PublicLetter }) {
 
   return (
     <div className="w-full">
-      {showMeRetry && (
-        <MeQueryErrorBanner
-          onRetry={() => {
-            void refetch()
-          }}
-          isRetrying={isFetching}
-          description="The letter below is still available. Retry to check for late answers."
-        />
-      )}
-
       {isMePending && (
         <div className="mb-6 text-sm text-muted-foreground">
           Checking for late answers…
