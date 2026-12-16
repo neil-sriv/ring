@@ -1,47 +1,52 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
 import { useEffect } from "react"
 
-import { useQuery } from "@tanstack/react-query"
-import {
-  listDashboardLettersLettersLettersDashboardGetOptions,
-  readUserMePartiesMeGetOptions,
-} from "../client/@tanstack/react-query.gen"
+import { listDashboardLettersLettersLettersDashboardGetOptions } from "../client/@tanstack/react-query.gen"
 import { InboxBell } from "../components/Common/InboxBell"
 import { KeyboardShortcuts } from "../components/Common/KeyboardShortcuts"
+import { MeQueryErrorBanner } from "../components/Common/MeQueryErrorBanner"
 import { PushOfferBanner } from "../components/Common/PushOffer"
 import Sidebar from "../components/Common/Sidebar"
 import UserMenu from "../components/Common/UserMenu"
+import { currentUserQueryOptions, isMeAuthError } from "../hooks/meQuery"
+import { useCurrentUserQuery } from "../hooks/useCurrentUserQuery"
 import { subscribeToPush } from "../util/notifications"
 import { pushOfferKind, readPushClientFacts } from "../util/pushOffer"
+
+function redirectToLogin(location: {
+  pathname: string
+  searchStr: string
+}): never {
+  if (location.pathname !== "/login") {
+    const hash = typeof window !== "undefined" ? window.location.hash : ""
+    const currentPath = location.pathname + location.searchStr + hash
+    throw redirect({
+      to: "/login",
+      search: {
+        next: currentPath,
+      },
+    })
+  }
+  throw redirect({
+    to: "/login",
+  })
+}
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
   beforeLoad: async ({ context, location }): Promise<void> => {
     try {
       const user = await context.queryClient.ensureQueryData({
-        ...readUserMePartiesMeGetOptions(),
+        ...currentUserQueryOptions(),
       })
       context.auth.user = user
       void context.queryClient.prefetchQuery({
         ...listDashboardLettersLettersLettersDashboardGetOptions(),
       })
     } catch (error) {
-      // If authentication fails, redirect to login with the current path as next parameter
-      // Only add next parameter if we're not already on the login page
-      if (location.pathname !== "/login") {
-        const hash = typeof window !== "undefined" ? window.location.hash : ""
-        const currentPath = location.pathname + location.searchStr + hash
-        throw redirect({
-          to: "/login",
-          search: {
-            next: currentPath,
-          },
-        })
+      if (isMeAuthError(error)) {
+        redirectToLogin(location)
       }
-      // Already on login page, just redirect without next parameter
-      throw redirect({
-        to: "/login",
-      })
     }
   },
 })
@@ -50,9 +55,7 @@ function Layout() {
   // Follow /me so an identity swap (impersonation / login) re-runs the
   // effect below. Layout stays mounted across child routes, so getQueryData
   // alone would keep the previous user.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser, isError, isFetching, refetch } = useCurrentUserQuery()
   const userApiId = currentUser?.api_identifier
 
   useEffect(() => {
@@ -80,6 +83,15 @@ function Layout() {
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar />
       <main className="flex-1 overflow-auto">
+        {isError && (
+          <MeQueryErrorBanner
+            className="m-4 mb-0"
+            onRetry={() => {
+              void refetch()
+            }}
+            isRetrying={isFetching}
+          />
+        )}
         {userApiId && <PushOfferBanner userApiId={userApiId} />}
         <Outlet />
       </main>
