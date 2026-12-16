@@ -189,7 +189,7 @@ describe("ImpersonateUser dialog", () => {
       admin: true,
       groups: [],
     } satisfies UserLinked
-    let queryClient: QueryClient | undefined
+    const held = { current: undefined as QueryClient | undefined }
     vi.spyOn(client, "post").mockResolvedValue({
       data: { access_token: "impersonation-token", token_type: "bearer" },
       status: 200,
@@ -208,23 +208,23 @@ describe("ImpersonateUser dialog", () => {
     render(
       <ImpersonateUserHarness
         onClient={(client) => {
-          queryClient = client
+          held.current = client
           rememberCurrentUser(client, admin)
         }}
       />,
     )
 
-    expect(
-      peekLastKnownCurrentUser(queryClient as QueryClient)?.api_identifier,
-    ).toBe("usr_ada")
+    const queryClient = held.current
+    if (!queryClient) {
+      throw new Error("expected QueryClient from ImpersonateUserHarness")
+    }
+    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_ada")
 
     fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
 
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith({ to: "/" })
     })
-    expect(
-      peekLastKnownCurrentUser(queryClient as QueryClient)?.api_identifier,
-    ).toBe("usr_bob")
+    expect(peekLastKnownCurrentUser(queryClient)?.api_identifier).toBe("usr_bob")
   })
 })

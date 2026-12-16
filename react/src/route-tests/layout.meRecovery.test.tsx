@@ -12,7 +12,6 @@ import type { UserLinked } from "../client"
 import { client } from "../client/client.gen"
 import { routeTree } from "../routeTree.gen"
 import { Route as LayoutRoute } from "../routes/_layout"
-import { Route as GroupsRoute } from "../routes/_layout/groups"
 
 const currentUser = {
   email: "ada@example.com",
@@ -155,18 +154,6 @@ describe("_layout /me beforeLoad and banner", () => {
   it("does not redirect beforeLoad on a 500 /me failure", async () => {
     installClient(500)
     await expect(runBeforeLoad("/groups")).resolves.toBeUndefined()
-  })
-
-  it("does not redirect the /groups loader when auth.user is missing", () => {
-    const loader = GroupsRoute.options.loader
-    expect(loader).toBeDefined()
-    const result = loader?.({
-      context: {
-        queryClient: new QueryClient(),
-        auth: { user: undefined, isAuthenticated: false },
-      },
-    } as Parameters<NonNullable<typeof GroupsRoute.options.loader>>[0])
-    expect(result).toBeUndefined()
   })
 
   it("keeps /groups in the shell with one profile banner on a 500 /me failure", async () => {

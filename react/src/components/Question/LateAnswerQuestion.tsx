@@ -109,7 +109,7 @@ function LateAnswerQuestion({
   }
 
   if (!currentUser) {
-    return <div className="my-5" />
+    return <></>
   }
 
   const hasResponded = question.responses.some(

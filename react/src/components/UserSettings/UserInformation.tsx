@@ -37,7 +37,7 @@ const UserInformation = () => {
   const [editMode, setEditMode] = useState(false)
   // Subscribe so view-mode name/email update when /me refetches after save.
   // getQueryData alone would leave the page stuck on the pre-save values.
-  const { currentUser, isMePending } = useCurrentUserQuery()
+  const { currentUser } = useCurrentUserQuery()
   const {
     register,
     handleSubmit,
@@ -143,9 +143,7 @@ const UserInformation = () => {
       <div className="flex w-full flex-col gap-10">
         <section>
           <h3 className="text-base font-semibold">My profile</h3>
-          <p className="mt-5 text-sm text-muted-foreground">
-            {isMePending ? "Loading..." : "Profile will appear once it loads."}
-          </p>
+          <p className="mt-5 text-sm text-muted-foreground">Loading...</p>
         </section>
       </div>
     )

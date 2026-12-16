@@ -27,9 +27,7 @@ export const Route = createFileRoute("/_layout/groups")({
 })
 
 function GroupTableBody() {
-  const loadedUser = Route.useLoaderData<UserLinked | undefined>()
-  const { currentUser: liveUser } = useCurrentUserQuery()
-  const currentUser = liveUser ?? loadedUser
+  const { currentUser } = useCurrentUserQuery()
 
   if (!currentUser?.api_identifier) {
     return (
