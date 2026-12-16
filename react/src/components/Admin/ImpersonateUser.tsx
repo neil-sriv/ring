@@ -80,11 +80,16 @@ const ImpersonateUser = ({ user, isOpen, onClose }: ImpersonateUserProps) => {
       // still-fresh admin /me from the default 30s cache.
       await queryClient.cancelQueries()
       forgetCurrentUser(queryClient)
-      const impersonated = await queryClient.fetchQuery({
-        ...currentUserQueryOptions(),
-        staleTime: 0,
-      })
-      rememberCurrentUser(queryClient, impersonated)
+      try {
+        const impersonated = await queryClient.fetchQuery({
+          ...currentUserQueryOptions(),
+          staleTime: 0,
+        })
+        rememberCurrentUser(queryClient, impersonated)
+      } catch {
+        // Token is already the impersonated session. Do not restore the
+        // previous last-known user; the shell banner recovers /me.
+      }
       queryClient.removeQueries({
         predicate: (query) => {
           const head = query.queryKey[0] as { _id?: string } | undefined
