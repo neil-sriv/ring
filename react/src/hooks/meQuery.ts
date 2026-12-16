@@ -47,6 +47,12 @@ export function peekLastKnownCurrentUser(
 
 export function forgetCurrentUser(queryClient: QueryClient): void {
   lastKnownByClient.delete(queryClient)
+  // Keep /me observers subscribed. `setQueryData(..., undefined)` is a no-op
+  // in TanStack Query v5; reset clears cached Ada so they cannot remember her
+  // again from `query.data` during the impersonated refetch.
+  void queryClient.resetQueries({
+    queryKey: currentUserQueryOptions().queryKey,
+  })
 }
 
 const isVitest = import.meta.env.MODE === "test"
