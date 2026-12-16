@@ -36,9 +36,9 @@ export const Route = createFileRoute("/_layout")({
   component: Layout,
   beforeLoad: async ({ context, location }): Promise<void> => {
     try {
-      const user = await context.queryClient.ensureQueryData({
-        ...currentUserQueryOptions(),
-      })
+      const user = await context.queryClient.ensureQueryData(
+        currentUserQueryOptions(),
+      )
       context.auth.user = user
       void context.queryClient.prefetchQuery({
         ...listDashboardLettersLettersLettersDashboardGetOptions(),
