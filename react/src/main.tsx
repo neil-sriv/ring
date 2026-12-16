@@ -98,7 +98,7 @@ declare module "@tanstack/react-router" {
 
 function App() {
   const hasToken = localStorage.getItem("access_token") !== null
-  const { currentUser, isError, isIdentityKnown } = useCurrentUserQuery({
+  const { currentUser, isIdentityKnown } = useCurrentUserQuery({
     enabled: hasToken,
   })
 
@@ -108,7 +108,7 @@ function App() {
       context={{
         auth: {
           user: currentUser,
-          isAuthenticated: hasToken && (isIdentityKnown || !isError),
+          isAuthenticated: hasToken && isIdentityKnown,
         },
       }}
     />
