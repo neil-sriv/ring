@@ -21,9 +21,11 @@ import { Suspense, useState } from "react"
 import type { UserLinked } from "../../client"
 import { listGroupsPartiesGroupsGetOptions } from "../../client/@tanstack/react-query.gen"
 import ActionsMenu from "../../components/Common/ActionsMenu"
+import { MeQueryErrorBanner } from "../../components/Common/MeQueryErrorBanner"
 import Navbar from "../../components/Common/Navbar"
 import { RouteQueryErrorBoundary } from "../../components/Common/RouteQueryErrorBoundary"
 import AddGroup from "../../components/Groups/AddGroup"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 
 export const Route = createFileRoute("/_layout/groups")({
   component: Groups,
@@ -156,6 +158,10 @@ function GroupTable() {
 }
 
 function Groups() {
+  // Soft-fail: a mid-session /me error used to hide Edit Group / Settings in
+  // each row's ActionsMenu with no recovery until remount restored /me.
+  const { isFetching, refetch, showMeRetry } = useCurrentUserQuery()
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">
       <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
@@ -164,6 +170,15 @@ function Groups() {
       <p className="mt-1 text-sm text-muted-foreground">
         The circles you write with.
       </p>
+      {showMeRetry && (
+        <MeQueryErrorBanner
+          onRetry={() => {
+            void refetch()
+          }}
+          isRetrying={isFetching}
+          description="Retry to restore admin actions like editing group settings."
+        />
+      )}
       <Navbar type={"Group"} />
       <GroupTable />
     </div>

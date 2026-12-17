@@ -53,6 +53,7 @@ export default defineConfig({
       "src/route-tests/groupSettingsErrorRecovery.test.tsx",
       "src/route-tests/loopId.remount.test.tsx",
       "src/route-tests/loopId.meRetry.test.tsx",
+      "src/route-tests/groups.meRetry.test.tsx",
       "src/route-tests/authForms.timeout.test.tsx",
       "src/route-tests/documentTitle.timeout.test.tsx",
       "src/route-tests/documentId.reconnect.test.tsx",
