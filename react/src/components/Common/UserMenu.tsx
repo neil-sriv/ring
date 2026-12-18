@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { LogOut, User } from "lucide-react"
 
@@ -11,8 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { readUserMePartiesMeGetOptions } from "../../client/@tanstack/react-query.gen"
 import useAuth from "../../hooks/useAuth"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { userInitials } from "../../util/misc"
 
 const UserMenu = () => {
@@ -20,9 +20,7 @@ const UserMenu = () => {
   const { logout } = useAuth()
   // Subscribe so the avatar label refreshes when /me is refetched after a
   // profile save. getQueryData alone never re-renders this menu.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
 
   const handleLogout = async () => {
     logout()

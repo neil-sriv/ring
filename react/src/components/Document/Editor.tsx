@@ -1,8 +1,5 @@
 import type { DocumentResponse } from "@/client"
-import {
-  getDocumentEndpointNotebookDocumentsDocumentApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
-} from "@/client/@tanstack/react-query.gen"
+import { getDocumentEndpointNotebookDocumentsDocumentApiIdGetQueryKey } from "@/client/@tanstack/react-query.gen"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
@@ -10,10 +7,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useCurrentUserQuery } from "@/hooks/useCurrentUserQuery"
 import { apiUrl, wsUrl } from "@/lib/apiUrl"
 import { cn } from "@/lib/utils"
 import { REQUEST_TIMEOUT_MS } from "@/util/requestTimeout"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import Collaboration from "@tiptap/extension-collaboration"
 import CollaborationCaret from "@tiptap/extension-collaboration-caret"
 import Placeholder from "@tiptap/extension-placeholder"
@@ -520,7 +518,7 @@ const CollabEditorInner: React.FC<{
   onSyncError,
 }) => {
   const queryClient = useQueryClient()
-  const { data: me } = useQuery({ ...readUserMePartiesMeGetOptions({}) })
+  const { currentUser: me } = useCurrentUserQuery()
   const editingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingProjectionSaveRef = useRef<(() => void) | null>(null)

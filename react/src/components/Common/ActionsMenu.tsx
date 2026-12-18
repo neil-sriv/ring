@@ -5,13 +5,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useQuery } from "@tanstack/react-query"
 import { Edit, MoreVertical, Settings, User, UserPlus } from "lucide-react"
 import { useState } from "react"
 
 import { useNavigate } from "@tanstack/react-router"
 import type { GroupLinked, UserLinked } from "../../client"
-import { readUserMePartiesMeGetOptions } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import EditUser from "../Admin/EditUser"
 import ImpersonateUser from "../Admin/ImpersonateUser"
 import AddMembers from "../Groups/AddMembers"
@@ -30,9 +29,7 @@ const ActionsMenu = ({ type, value, disabled }: ActionsMenuProps) => {
   const navigate = useNavigate()
   // Subscribe so admin-only group chrome (Edit / Settings) updates when /me
   // is refetched or overwritten. getQueryData alone never re-renders.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const isGroupAdmin =
     type === "Group" &&
     (value as GroupLinked).admin.api_identifier === currentUser?.api_identifier
