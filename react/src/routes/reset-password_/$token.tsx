@@ -5,8 +5,10 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
+import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
+import { PasswordVisibilityToggle } from "@/components/Common/PasswordVisibilityToggle"
 import { RingMark } from "@/components/Common/RingMark"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +37,7 @@ export const Route = createFileRoute("/reset-password/$token")({
 })
 
 function ResetPassword() {
+  const [showPassword, setShowPassword] = useState(false)
   const {
     register,
     handleSubmit,
@@ -110,14 +113,24 @@ function ResetPassword() {
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="password">New Password</Label>
-            <Input
-              id="password"
-              {...register("new_password", passwordRules())}
-              placeholder="Password"
-              type="password"
-              disabled={isSaving}
-              className={errors.new_password ? "border-destructive" : ""}
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                {...register("new_password", passwordRules())}
+                placeholder="Password"
+                type={showPassword ? "text" : "password"}
+                disabled={isSaving}
+                className={
+                  errors.new_password ? "border-destructive pr-10" : "pr-10"
+                }
+              />
+              <PasswordVisibilityToggle
+                visible={showPassword}
+                onToggle={() => setShowPassword(!showPassword)}
+                disabled={isSaving}
+                controlsId="password"
+              />
+            </div>
             {errors.new_password && (
               <p className="text-xs text-destructive">
                 {errors.new_password.message}
@@ -127,14 +140,27 @@ function ResetPassword() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="confirm_password">Confirm Password</Label>
-            <Input
-              id="confirm_password"
-              {...register("confirm_password", confirmPasswordRules(getValues))}
-              placeholder="Confirm password"
-              type="password"
-              disabled={isSaving}
-              className={errors.confirm_password ? "border-destructive" : ""}
-            />
+            <div className="relative">
+              <Input
+                id="confirm_password"
+                {...register(
+                  "confirm_password",
+                  confirmPasswordRules(getValues),
+                )}
+                placeholder="Confirm password"
+                type={showPassword ? "text" : "password"}
+                disabled={isSaving}
+                className={
+                  errors.confirm_password ? "border-destructive pr-10" : "pr-10"
+                }
+              />
+              <PasswordVisibilityToggle
+                visible={showPassword}
+                onToggle={() => setShowPassword(!showPassword)}
+                disabled={isSaving}
+                controlsId="confirm_password"
+              />
+            </div>
             {errors.confirm_password && (
               <p className="text-xs text-destructive">
                 {errors.confirm_password.message}

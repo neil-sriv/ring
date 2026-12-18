@@ -3,10 +3,11 @@ import {
   createFileRoute,
   redirect,
 } from "@tanstack/react-router"
-import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
+import { PasswordVisibilityToggle } from "@/components/Common/PasswordVisibilityToggle"
 import { RingMark } from "@/components/Common/RingMark"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -159,18 +160,12 @@ function Login() {
                 disabled={isSaving}
                 className={error ? "border-destructive pr-10" : "pr-10"}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
+              <PasswordVisibilityToggle
+                visible={showPassword}
+                onToggle={() => setShowPassword(!showPassword)}
                 disabled={isSaving}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors disabled:pointer-events-none disabled:opacity-50"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
+                controlsId="password"
+              />
             </div>
             {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
