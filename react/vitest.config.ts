@@ -53,6 +53,7 @@ export default defineConfig({
       "src/route-tests/groupSettingsErrorRecovery.test.tsx",
       "src/route-tests/loopId.remount.test.tsx",
       "src/route-tests/loopId.meRetry.test.tsx",
+      "src/route-tests/layout.meRecovery.test.tsx",
       "src/route-tests/authForms.timeout.test.tsx",
       "src/route-tests/login.passwordVisibility.test.tsx",
       "src/route-tests/resetPassword.passwordVisibility.test.tsx",
