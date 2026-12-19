@@ -70,12 +70,19 @@ function SearchContent() {
   const { data: currentUser } = useQuery({
     ...readUserMePartiesMeGetOptions(),
   })
-  const { data: selectedGroup } = useQuery({
+  const {
+    data: selectedGroup,
+    isError: isSelectedGroupError,
+    isFetching: isSelectedGroupFetching,
+    refetch: refetchSelectedGroup,
+  } = useQuery({
     ...readGroupPartiesGroupGroupApiIdGetOptions({
       path: { group_api_id: group ?? "" },
     }),
     enabled: Boolean(group),
   })
+  // Keep Retry visible across an in-flight refetch (button shows Retrying…).
+  const showSelectedGroupRetry = Boolean(group) && isSelectedGroupError
   const groups = [...(currentUser?.groups ?? [])].sort((left, right) =>
     left.name.localeCompare(right.name),
   )
@@ -255,6 +262,7 @@ function SearchContent() {
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Search"
           onClick={handleSearch}
           disabled={!searchQuery.trim()}
           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -309,6 +317,7 @@ function SearchContent() {
         groups={groups}
         members={members}
         groupApiId={group}
+        groupLabel={selectedGroup?.name}
         participantApiId={responder}
         sort={activeSort}
         onGroupChange={(groupApiId) => {
@@ -347,6 +356,35 @@ function SearchContent() {
           })
         }}
       />
+
+      {showSelectedGroupRetry && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/10 p-3">
+          <div>
+            <p className="text-sm font-semibold">Couldn't load group members</p>
+            <p className="text-sm text-muted-foreground">
+              Responder filters need the selected group's member list.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void refetchSelectedGroup()
+            }}
+            disabled={isSelectedGroupFetching}
+          >
+            {isSelectedGroupFetching ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
+        </div>
+      )}
 
       {showInitialLoading && (
         <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
