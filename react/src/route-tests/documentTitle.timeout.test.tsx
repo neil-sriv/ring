@@ -134,7 +134,7 @@ describe("document title update timeout", () => {
     )
 
     const titleButton = await screen.findByRole("button", {
-      name: "Original title",
+      name: "Edit document title: Original title",
     })
     fireEvent.click(titleButton)
     const input = await screen.findByDisplayValue("Original title")

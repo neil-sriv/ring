@@ -45,6 +45,7 @@ export default defineConfig({
       "src/components/Spotify/useSpotifyAccount.test.ts",
       "src/components/Home/HomeDashboard.test.tsx",
       "src/components/Document/Editor.test.tsx",
+      "src/components/Document/EditableTitle.test.tsx",
       "src/components/Document/DocumentsGrid.test.tsx",
       "src/route-tests/GroupStoreTab.test.tsx",
       "src/route-tests/groupLoopsRoute.remount.test.tsx",

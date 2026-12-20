@@ -89,6 +89,40 @@ function toolbarButtonClass(isActive = false) {
   )
 }
 
+function ToolbarButton({
+  label,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string
+  pressed?: boolean
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className={toolbarButtonClass(pressed)}
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={label}
+          aria-pressed={pressed}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 function MenuBar({ editor }: { editor: Editor }) {
   const editorState = useEditorState({
     editor,
@@ -117,259 +151,147 @@ function MenuBar({ editor }: { editor: Editor }) {
   })
 
   return (
-    <div className="rounded-lg border bg-card p-1">
+    <div
+      className="rounded-lg border bg-card p-1"
+      role="toolbar"
+      aria-label="Formatting"
+    >
       <TooltipProvider>
         <div className="flex flex-wrap items-center gap-0.5">
           {/* Text Formatting */}
           <div className="flex gap-0.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isBold)}
-                  onClick={() => editor.chain().focus().toggleBold().run()}
-                  disabled={!editorState.canBold}
-                >
-                  <Bold className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Bold</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isItalic)}
-                  onClick={() => editor.chain().focus().toggleItalic().run()}
-                  disabled={!editorState.canItalic}
-                >
-                  <Italic className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Italic</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isStrike)}
-                  onClick={() => editor.chain().focus().toggleStrike().run()}
-                  disabled={!editorState.canStrike}
-                >
-                  <Strikethrough className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Strikethrough</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isCode)}
-                  onClick={() => editor.chain().focus().toggleCode().run()}
-                  disabled={!editorState.canCode}
-                >
-                  <Code className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Code</TooltipContent>
-            </Tooltip>
+            <ToolbarButton
+              label="Bold"
+              pressed={editorState.isBold}
+              disabled={!editorState.canBold}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+            >
+              <Bold className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Italic"
+              pressed={editorState.isItalic}
+              disabled={!editorState.canItalic}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+            >
+              <Italic className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Strikethrough"
+              pressed={editorState.isStrike}
+              disabled={!editorState.canStrike}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+            >
+              <Strikethrough className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Code"
+              pressed={editorState.isCode}
+              disabled={!editorState.canCode}
+              onClick={() => editor.chain().focus().toggleCode().run()}
+            >
+              <Code className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
           </div>
 
           <div className="mx-1 h-5 w-px bg-border" />
 
           {/* Headings */}
           <div className="flex gap-0.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isParagraph)}
-                  onClick={() => editor.chain().focus().setParagraph().run()}
-                >
-                  <Pilcrow className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Paragraph</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isHeading1)}
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 1 }).run()
-                  }
-                >
-                  <Heading1 className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Heading 1</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isHeading2)}
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 2 }).run()
-                  }
-                >
-                  <Heading2 className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Heading 2</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isHeading3)}
-                  onClick={() =>
-                    editor.chain().focus().toggleHeading({ level: 3 }).run()
-                  }
-                >
-                  <Heading3 className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Heading 3</TooltipContent>
-            </Tooltip>
+            <ToolbarButton
+              label="Paragraph"
+              pressed={editorState.isParagraph}
+              onClick={() => editor.chain().focus().setParagraph().run()}
+            >
+              <Pilcrow className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Heading 1"
+              pressed={editorState.isHeading1}
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 1 }).run()
+              }
+            >
+              <Heading1 className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Heading 2"
+              pressed={editorState.isHeading2}
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 2 }).run()
+              }
+            >
+              <Heading2 className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Heading 3"
+              pressed={editorState.isHeading3}
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 3 }).run()
+              }
+            >
+              <Heading3 className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
           </div>
 
           <div className="mx-1 h-5 w-px bg-border" />
 
           {/* Lists and Blocks */}
           <div className="flex gap-0.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isBulletList)}
-                  onClick={() =>
-                    editor.chain().focus().toggleBulletList().run()
-                  }
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Bullet List</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isOrderedList)}
-                  onClick={() =>
-                    editor.chain().focus().toggleOrderedList().run()
-                  }
-                >
-                  <ListOrdered className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Ordered List</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isCodeBlock)}
-                  onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-                >
-                  <Code className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Code Block</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass(editorState.isBlockquote)}
-                  onClick={() =>
-                    editor.chain().focus().toggleBlockquote().run()
-                  }
-                >
-                  <Quote className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Blockquote</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass()}
-                  onClick={() =>
-                    editor.chain().focus().setHorizontalRule().run()
-                  }
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Horizontal Rule</TooltipContent>
-            </Tooltip>
+            <ToolbarButton
+              label="Bullet List"
+              pressed={editorState.isBulletList}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+            >
+              <List className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Ordered List"
+              pressed={editorState.isOrderedList}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            >
+              <ListOrdered className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Code Block"
+              pressed={editorState.isCodeBlock}
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+            >
+              <Code className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Blockquote"
+              pressed={editorState.isBlockquote}
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            >
+              <Quote className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Horizontal Rule"
+              onClick={() => editor.chain().focus().setHorizontalRule().run()}
+            >
+              <Minus className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
           </div>
 
           <div className="mx-1 h-5 w-px bg-border" />
 
           {/* History */}
           <div className="flex gap-0.5">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass()}
-                  onClick={() => editor.chain().focus().undo().run()}
-                  disabled={!editorState.canUndo}
-                >
-                  <Undo className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Undo</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className={toolbarButtonClass()}
-                  onClick={() => editor.chain().focus().redo().run()}
-                  disabled={!editorState.canRedo}
-                >
-                  <Redo className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Redo</TooltipContent>
-            </Tooltip>
+            <ToolbarButton
+              label="Undo"
+              disabled={!editorState.canUndo}
+              onClick={() => editor.chain().focus().undo().run()}
+            >
+              <Undo className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
+            <ToolbarButton
+              label="Redo"
+              disabled={!editorState.canRedo}
+              onClick={() => editor.chain().focus().redo().run()}
+            >
+              <Redo className="h-4 w-4" aria-hidden="true" />
+            </ToolbarButton>
           </div>
         </div>
       </TooltipProvider>
