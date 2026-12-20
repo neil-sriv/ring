@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render, waitFor } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Doc } from "yjs"
@@ -258,6 +264,36 @@ describe("CollabEditor document switches", () => {
     harness.editors.length = 0
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it("exposes named formatting toolbar controls with pressed state", async () => {
+    const client = createQueryClient()
+    render(<EditorHarness client={client} docId="doc_a11y" />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeTruthy()
+      expect(document.querySelector(".prosemirror-editor")).not.toBeNull()
+    })
+
+    const bold = screen.getByRole("button", { name: "Bold" })
+    expect(bold.getAttribute("aria-pressed")).toBe("false")
+
+    fireEvent.click(bold)
+    await waitFor(() => {
+      expect(
+        screen
+          .getByRole("button", { name: "Bold" })
+          .getAttribute("aria-pressed"),
+      ).toBe("true")
+    })
+
+    expect(screen.getByRole("button", { name: "Italic" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Heading 1" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Bullet List" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy()
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("aria-pressed"),
+    ).toBe(false)
   })
 
   it("binds each editor to that document's Y.Doc and seeds legacy HTML on the new provider", async () => {

@@ -79,7 +79,7 @@ export function EditableTitle({
       } catch (error) {
         const axiosError = error as AxiosError<{ detail?: unknown }>
         showToast(
-          "Failed to update title",
+          "Couldn't update title",
           formatApiErrorDetail(
             axiosError.response?.data?.detail,
             "Please try again",
@@ -133,6 +133,7 @@ export function EditableTitle({
           color,
         )}
         disabled={busy}
+        aria-label="Edit document title"
         aria-busy={busy}
       />
     )
@@ -150,6 +151,7 @@ export function EditableTitle({
       }}
       role="button"
       tabIndex={busy ? -1 : 0}
+      aria-label={`Edit document title: ${title}`}
       aria-disabled={busy}
     >
       <h2
