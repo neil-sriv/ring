@@ -46,8 +46,9 @@ const ActionsMenu = ({ type, value, disabled }: ActionsMenuProps) => {
             size="icon"
             disabled={disabled}
             className="text-muted-foreground hover:text-foreground"
+            aria-label={`${type} actions`}
           >
-            <MoreVertical className="h-4 w-4" />
+            <MoreVertical className="h-4 w-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
