@@ -120,7 +120,7 @@ describe("DocumentsGrid create", () => {
     render(<DocumentsGridHarness />)
     fireEvent.click(screen.getByRole("button", { name: "New Document" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't create document")).toBeTruthy()
     expect(screen.getByText("create exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -141,7 +141,7 @@ describe("DocumentsGrid create", () => {
     render(<DocumentsGridHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Create Document" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't create document")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

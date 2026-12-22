@@ -60,7 +60,7 @@ export function DocumentsGrid(props: {
       err: AxiosError<CreateDocumentEndpointNotebookDocumentsPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create document",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
