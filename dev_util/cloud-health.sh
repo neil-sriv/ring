@@ -74,9 +74,12 @@ check_seeded_login() {
 }
 
 MODE_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.ring-cloud-prod-db/mode"
+prod_db_mode=0
 if [[ -f "$MODE_FILE" ]]; then
+  prod_db_mode=1
   mode="$(cat "$MODE_FILE")"
   echo "NOTE cloud-prod-db mode active (${mode}) — skipping local Cockroach check"
+  echo "     skipping seeded login (local seed user is not in the cloud DB)"
   echo "     use: ring cloud prod-db health"
 else
   check "CockroachDB" check_cockroach
@@ -85,7 +88,9 @@ check "API :8001" check_api
 check "Vite :5173" check_vite
 check "Vite→API proxy" check_vite_api_proxy
 check "Nginx API :443" check_nginx_api
-check "Seeded login (${EMAIL})" check_seeded_login
+if [[ "$prod_db_mode" -eq 0 ]]; then
+  check "Seeded login (${EMAIL})" check_seeded_login
+fi
 
 if [[ "$errors" -eq 0 ]]; then
   echo "Ring cloud stack is healthy"

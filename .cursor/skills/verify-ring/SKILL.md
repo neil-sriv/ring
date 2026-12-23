@@ -46,7 +46,10 @@ What that script does:
 all of the following are true:
 
 - `bash dev_util/cloud-health.sh` passes (Cockroach, API `:8001`, Vite
-  `:5173`, Vite→API proxy, nginx `:443`, seeded login).
+  `:5173`, Vite→API proxy, nginx `:443`, seeded login). In cloud-prod-db
+  mode that script skips Cockroach and seeded login instead (the local seed
+  user is not in the cloud DB, and it must not hint `cloud-seed.sh` against
+  live data); this skill refuses to launch in that mode.
 - `curl -sf http://localhost:5173/src/main.tsx` contains `createRoot`.
 - `POST https://localhost/api/v1/login/access-token` for the seeded user
   returns a bearer token.
