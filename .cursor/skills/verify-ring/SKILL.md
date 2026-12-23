@@ -46,7 +46,7 @@ What that script does:
 all of the following are true:
 
 - `bash dev_util/cloud-health.sh` passes (Cockroach, API `:8001`, Vite
-  `:5173`, nginx `:443`).
+  `:5173`, Vite→API proxy, nginx `:443`, seeded login).
 - `curl -sf http://localhost:5173/src/main.tsx` contains `createRoot`.
 - `POST https://localhost/api/v1/login/access-token` for the seeded user
   returns a bearer token.

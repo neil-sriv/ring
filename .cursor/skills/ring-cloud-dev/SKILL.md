@@ -27,6 +27,12 @@ After bootstrap, grep for `=== Ring cloud ready ===` or run:
 bash dev_util/cloud-health.sh
 ```
 
+That script checks CockroachDB, API `:8001`, Vite `:5173`, the Vite→API
+proxy (`/api/v1/openapi.json` via `:5173`), Nginx TLS API, and a seeded login
+POST (`CLOUD_TEST_EMAIL` / `CLOUD_TEST_PASSWORD`, defaults match the seed user).
+On login failure it hints `bash dev_util/cloud-seed.sh` and never prints the
+bearer token.
+
 | Service | URL |
 |---------|-----|
 | App (Vite) | http://localhost:5173 |
