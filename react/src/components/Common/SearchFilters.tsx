@@ -14,6 +14,8 @@ interface SearchFiltersProps {
   groups: GroupUnlinked[]
   members: UserUnlinked[]
   groupApiId?: string
+  /** Fallback label when the selected group isn't in `groups` (e.g. deep link). */
+  groupLabel?: string
   participantApiId?: string
   sort: SearchSort
   onGroupChange: (groupApiId?: string) => void
@@ -74,6 +76,7 @@ export function SearchFilters({
   groups,
   members,
   groupApiId,
+  groupLabel,
   participantApiId,
   sort,
   onGroupChange,
@@ -92,7 +95,9 @@ export function SearchFilters({
       <FilterMenu
         label="Group"
         value={
-          selectedGroup?.name ?? (groupApiId ? "Selected group" : "All groups")
+          selectedGroup?.name ??
+          groupLabel ??
+          (groupApiId ? "Selected group" : "All groups")
         }
         active={Boolean(groupApiId)}
       >
