@@ -159,9 +159,9 @@ function S3MediaDeleteButton({
       aria-label={deleteOnce.pending ? `Deleting ${label}` : `Delete ${label}`}
     >
       {deleteOnce.pending ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
-        <X className="h-4 w-4" />
+        <X className="h-4 w-4" aria-hidden="true" />
       )}
     </Button>
   )
@@ -217,7 +217,7 @@ export function S3Image({
                 className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] w-auto object-contain"
               />
               <DialogClose className="absolute right-4 top-4 rounded-sm text-white drop-shadow-md opacity-70 hover:opacity-100 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-                <X className="h-6 w-6" />
+                <X className="h-6 w-6" aria-hidden="true" />
                 <span className="sr-only">Close</span>
               </DialogClose>
             </DialogPrimitive.Content>
