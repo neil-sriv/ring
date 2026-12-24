@@ -27,6 +27,18 @@ After bootstrap, grep for `=== Ring cloud ready ===` or run:
 bash dev_util/cloud-health.sh
 ```
 
+That script checks CockroachDB, API `:8001`, Vite `:5173`, the Vite→API
+proxy (`/api/v1/openapi.json` via `:5173`), Nginx TLS API, and a seeded login
+POST (`CLOUD_TEST_EMAIL` / `CLOUD_TEST_PASSWORD`, defaults match the seed user).
+On login failure it hints `bash dev_util/cloud-seed.sh` and never prints the
+bearer token.
+
+When `.ring-cloud-prod-db/mode` is set (cloud-prod-db), the script skips the
+local Cockroach check **and** the seeded login check. The local seed user is
+not in the cloud DB; the script prints a NOTE and does **not** hint
+`cloud-seed.sh` (do not seed against live data). Use
+`ring cloud prod-db health` and a real prod/staging account instead.
+
 | Service | URL |
 |---------|-----|
 | App (Vite) | http://localhost:5173 |
@@ -126,3 +138,6 @@ ring cloud prod-db disable
 ```
 
 Keep `VITE_API_URL` empty so Vite still proxies to the local API.
+
+`cloud-health.sh` skips Cockroach and seeded login in this mode (the seed
+user is local-only). Do not run `cloud-seed.sh` against the cloud URI.
