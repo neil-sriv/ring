@@ -133,7 +133,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
             aria-label="Previous media"
             disabled={activeIndex === 0}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             type="button"
@@ -147,7 +147,7 @@ export function MediaCarousel({ items, className }: MediaCarouselProps) {
             aria-label="Next media"
             disabled={activeIndex === items.length - 1}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </>
       )}

@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type { PublicQuestion, UserUnlinked } from "../../client"
+import type { Image, PublicQuestion, UserUnlinked } from "../../client"
 import PublishedQuestion from "./PublishedQuestion"
 
 function person(name: string, id: string): UserUnlinked {
@@ -13,7 +13,14 @@ function person(name: string, id: string): UserUnlinked {
   }
 }
 
-function question(addedLate: boolean): PublicQuestion {
+function photo(id: string): Image {
+  return {
+    s3_url: `photos/${id}.jpg`,
+    media_type: "image",
+  }
+}
+
+function question(addedLate: boolean, images: Image[] = []): PublicQuestion {
   return {
     question_text: "What did you forget?",
     api_identifier: "q_late",
@@ -27,16 +34,16 @@ function question(addedLate: boolean): PublicQuestion {
         api_identifier: "resp_1",
         created_at: "2026-11-12T00:00:00.000Z",
         participant: person("Bo", "usr_bo"),
-        images: [],
+        images,
       },
     ],
   }
 }
 
-function renderQuestion(addedLate: boolean) {
+function renderQuestion(addedLate: boolean, images: Image[] = []) {
   return render(
     <PublishedQuestion
-      question={question(addedLate)}
+      question={question(addedLate, images)}
       letterSendAt="2026-11-01T00:00:00.000Z"
     />,
   )
@@ -67,5 +74,26 @@ describe("PublishedQuestion late badge", () => {
 
     expect(screen.queryByText("Late")).toBeNull()
     expect(screen.getByText("Late Answer")).toBeTruthy()
+  })
+})
+
+describe("PublishedQuestion lightbox icons", () => {
+  it("marks lightbox chevrons and Close X decorative", () => {
+    renderQuestion(false, [photo("a"), photo("b")])
+
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "View image from Bo full screen",
+      })[0],
+    )
+
+    const previous = screen.getByRole("button", { name: "Previous image" })
+    const next = screen.getByRole("button", { name: "Next image" })
+    const close = screen.getByRole("button", { name: "Close" })
+    expect(previous.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    )
+    expect(next.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
+    expect(close.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
   })
 })

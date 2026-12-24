@@ -68,6 +68,8 @@ export default defineConfig({
       "src/components/Common/RouteErrorFallback.test.tsx",
       "src/components/Common/CommandPalette.test.tsx",
       "src/components/Common/PasswordVisibilityToggle.test.tsx",
+      "src/components/Common/MediaCarousel.test.tsx",
+      "src/components/ui/dialog.close-icon.test.tsx",
     ],
     setupFiles: ["./src/test-setup.ts"],
   },
