@@ -122,7 +122,7 @@ describe("RemoveMemberConfirmation dialog", () => {
     render(<RemoveHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Remove" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't remove member")).toBeTruthy()
     expect(screen.getByText("remove exploded")).toBeTruthy()
 
     const remove = screen.getByRole("button", { name: "Remove" })
@@ -142,7 +142,7 @@ describe("RemoveMemberConfirmation dialog", () => {
     render(<RemoveHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Remove" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't remove member")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

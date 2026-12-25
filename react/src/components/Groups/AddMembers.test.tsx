@@ -130,7 +130,7 @@ describe("AddMembers dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't add members")).toBeTruthy()
     expect(screen.getByText("add exploded")).toBeTruthy()
 
     const save = screen.getByRole("button", { name: "Save" })
@@ -153,7 +153,7 @@ describe("AddMembers dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't add members")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

@@ -152,7 +152,7 @@ function GroupInformation({ groupId }: { groupId: string }) {
         const axiosErr =
           err as AxiosError<UpdateGroupPartiesGroupGroupApiIdPatchError>
         showToast(
-          "Something went wrong.",
+          "Couldn't update group",
           formatApiErrorDetail(axiosErr.response?.data?.detail),
           "error",
         )

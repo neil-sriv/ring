@@ -135,7 +135,7 @@ describe("EditGroup dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update group")).toBeTruthy()
     expect(screen.getByText("rename exploded")).toBeTruthy()
 
     const save = screen.getByRole("button", { name: "Save" })
@@ -158,7 +158,7 @@ describe("EditGroup dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update group")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

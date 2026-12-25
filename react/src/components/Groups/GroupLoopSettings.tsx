@@ -245,7 +245,7 @@ function GroupLoopSettings({ groupId }: { groupId: string }) {
           | UpdateGroupPartiesGroupGroupApiIdPatchError
         >
         showToast(
-          "Something went wrong.",
+          "Couldn't update loop settings",
           formatApiErrorDetail(axiosErr.response?.data?.detail),
           "error",
         )

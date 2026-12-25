@@ -74,7 +74,7 @@ function RemoveMemberConfirmation({
       err: AxiosError<RemoveUserFromGroupPartiesGroupGroupApiIdRemoveMemberUserApiIdPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't remove member",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
