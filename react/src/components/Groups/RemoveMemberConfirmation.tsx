@@ -7,7 +7,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import type { AxiosError } from "axios"
 import { Loader2 } from "lucide-react"
@@ -22,9 +22,9 @@ import {
   listGroupsPartiesGroupsGetQueryKey,
   listLettersLettersLettersGetQueryKey,
   readGroupPartiesGroupGroupApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
   removeUserFromGroupPartiesGroupGroupApiIdRemoveMemberUserApiIdPostMutation,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { isGroupLetterDetailQuery } from "../../util/letterQueryCache"
@@ -52,9 +52,7 @@ function RemoveMemberConfirmation({
   const showToast = useCustomToast()
   // Subscribe so listGroups invalidation keys track /me. getQueryData alone
   // never re-renders this dialog when the cache is overwritten.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const {
     handleSubmit,
     formState: { isSubmitting },

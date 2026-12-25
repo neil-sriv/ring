@@ -3,7 +3,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   useMutation,
-  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query"
@@ -24,10 +23,10 @@ import {
   listLettersLettersLettersGetQueryKey,
   readGroupPartiesGroupGroupApiIdGetOptions,
   readGroupPartiesGroupGroupApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
   readUserMePartiesMeGetQueryKey,
   updateGroupPartiesGroupGroupApiIdPatchMutation,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -50,9 +49,7 @@ function GroupInformation({ groupId }: { groupId: string }) {
     }),
   })
   // Live /me for listGroups invalidation keys after rename.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
 
   const {
     register,

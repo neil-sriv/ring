@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
 import { useEffect } from "react"
@@ -13,9 +13,9 @@ import {
   createGroupPartiesGroupPostMutation,
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   listGroupsPartiesGroupsGetQueryKey,
-  readUserMePartiesMeGetOptions,
   readUserMePartiesMeGetQueryKey,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -47,9 +47,7 @@ const AddGroup = ({ isOpen, onClose }: AddGroupProps) => {
   // listGroups invalidation key). getQueryData alone never re-renders when
   // /me is rewritten in cache (e.g. after impersonation while this dialog
   // stays mounted under Navbar on /groups).
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const showToast = useCustomToast()
   const {
     register,
