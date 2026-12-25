@@ -7,11 +7,9 @@ import type {
   LoginAccessTokenLoginAccessTokenPostError,
   UserLinked,
 } from "../client"
-import {
-  loginAccessTokenLoginAccessTokenPostMutation,
-  readUserMePartiesMeGetOptions,
-} from "../client/@tanstack/react-query.gen"
+import { loginAccessTokenLoginAccessTokenPostMutation } from "../client/@tanstack/react-query.gen"
 import { formatApiErrorDetail } from "../util/misc"
+import { currentUserQueryOptions, forgetCurrentUser } from "./meQuery"
 
 export interface AuthContext {
   isAuthenticated?: boolean
@@ -31,10 +29,9 @@ const useAuth = (next?: string) => {
       // QueryClient alive, so the previous session's cache can still be warm
       // (dashboard letters included, at staleTime 30s). Wipe it like the logout
       // paths do, then fetch the new identity before entering the shell.
+      forgetCurrentUser(queryClient)
       queryClient.clear()
-      await queryClient.fetchQuery({
-        ...readUserMePartiesMeGetOptions(),
-      })
+      await queryClient.fetchQuery(currentUserQueryOptions())
       // Redirect to the next parameter if provided, otherwise go to home
       // Use TanStack Router's hash option to preserve hash fragments
       if (next) {
@@ -69,6 +66,7 @@ const useAuth = (next?: string) => {
   })
 
   const logout = () => {
+    forgetCurrentUser(queryClient)
     localStorage.removeItem("access_token")
     navigate({ to: "/login" })
   }

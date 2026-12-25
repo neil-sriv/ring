@@ -105,6 +105,7 @@ Frontend under `react/src/`:
 - Check permissions with the helpers in `ring/authz/authz.py`: `load_and_check`, `bulk_load_and_check`, `check`, `filter_to_authorized`, `bulk_can_or_inaccessible`. Copy the pattern of sibling routes in the same domain. See [`.cursor/skills/ring-authz-checklist/SKILL.md`](.cursor/skills/ring-authz-checklist/SKILL.md).
 - Register every router in `ring/fastapp/routes.py`.
 - Never hand-write API calls in the frontend. Run `ring fe regen` and use the generated hooks in `react/src/client/`.
+- `/me` load failures are handled once at the platform (shared `/me` hook + app-level banner); do not add per-screen `/me` Retry patches.
 - Decorator registries (`JOB_REGISTRY`, `SEARCH_REGISTRY`, `API_CLASS_REGISTRY`, `ALL_FACTORIES`) and SQLAlchemy `Base.metadata` fill on import. After adding a model, `@job_factory`, `@interval_job_factory`, `@register_search_function`, `@register_api_class`, or `@register_factory`, run `ring gen imports`.
 - A secondary entity that attaches to many parent types stores the parent's `api_identifier` in `target_api_id` and is loaded with `bulk_get_models`. Use no polymorphic FKs. Prefer hard deletes over soft-delete columns unless a feature requires undo. A new prefix in `APIPrefix` is 3–6 characters.
 - Do not assume features that are not there. The JWT access token lasts about a week ([`ring/security.py`](ring/security.py)) and there is no refresh-token flow. Add one only when asked, and document it then.
