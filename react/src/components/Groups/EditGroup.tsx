@@ -109,7 +109,7 @@ const EditGroup = ({ group, isOpen, onClose }: EditGroupProps) => {
     },
     onError: (err: AxiosError<UpdateGroupPartiesGroupGroupApiIdPatchError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't update group",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

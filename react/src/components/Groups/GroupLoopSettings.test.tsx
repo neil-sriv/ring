@@ -145,7 +145,9 @@ describe("GroupLoopSettings form", () => {
     render(<GroupLoopSettingsHarness />)
     await enterEditAndBumpCycle()
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(
+      await screen.findByText("Couldn't update loop settings"),
+    ).toBeTruthy()
     expect(screen.getByText("questions exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -162,7 +164,9 @@ describe("GroupLoopSettings form", () => {
     render(<GroupLoopSettingsHarness />)
     await enterEditAndBumpCycle()
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(
+      await screen.findByText("Couldn't update loop settings"),
+    ).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

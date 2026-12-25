@@ -91,7 +91,7 @@ const AddMembers = ({ group, isOpen, onClose }: AddMembersProps) => {
       err: AxiosError<AddMembersPartiesGroupGroupApiIdAddMembersPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't add members",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

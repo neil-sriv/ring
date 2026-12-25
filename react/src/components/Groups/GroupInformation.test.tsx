@@ -159,7 +159,7 @@ describe("GroupInformation form", () => {
     render(<GroupInformationHarness />)
     await enterEditAndRename("Broken Name")
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update group")).toBeTruthy()
     expect(screen.getByText("rename exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -176,7 +176,7 @@ describe("GroupInformation form", () => {
     render(<GroupInformationHarness />)
     await enterEditAndRename("Offline Name")
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update group")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

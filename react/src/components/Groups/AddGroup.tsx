@@ -89,7 +89,7 @@ const AddGroup = ({ isOpen, onClose }: AddGroupProps) => {
     },
     onError: (err: AxiosError<CreateGroupPartiesGroupPostError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create group",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
