@@ -212,11 +212,12 @@ describe("loop page /me recovery", () => {
     })
 
     expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
+    expect(screen.getAllByText("Couldn't load your profile")).toHaveLength(1)
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
     expect(
       screen.getByRole("heading", { name: "In progress issue" }),
     ).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Edit Loop" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Edit Loop" })).toBeTruthy()
 
     flags.meFail = false
     fireEvent.click(screen.getByRole("button", { name: "Retry" }))
