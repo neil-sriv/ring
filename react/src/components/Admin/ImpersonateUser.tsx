@@ -9,10 +9,12 @@ import type {
   Token,
   UserLinked,
 } from "../../client"
+import { impersonateUserTokenImpersonateUserTokenPostMutation } from "../../client/@tanstack/react-query.gen"
 import {
-  impersonateUserTokenImpersonateUserTokenPostMutation,
-  readUserMePartiesMeGetOptions,
-} from "../../client/@tanstack/react-query.gen"
+  currentUserQueryOptions,
+  forgetCurrentUser,
+  rememberCurrentUser,
+} from "../../hooks/meQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -77,10 +79,17 @@ const ImpersonateUser = ({ user, isOpen, onClose }: ImpersonateUserProps) => {
       // staleTime: 0 forces a network refetch; otherwise fetchQuery returns the
       // still-fresh admin /me from the default 30s cache.
       await queryClient.cancelQueries()
-      await queryClient.fetchQuery({
-        ...readUserMePartiesMeGetOptions(),
-        staleTime: 0,
-      })
+      forgetCurrentUser(queryClient)
+      try {
+        const impersonated = await queryClient.fetchQuery({
+          ...currentUserQueryOptions(),
+          staleTime: 0,
+        })
+        rememberCurrentUser(queryClient, impersonated)
+      } catch {
+        // Token is already the impersonated session. Do not restore the
+        // previous last-known user; the shell banner recovers /me.
+      }
       queryClient.removeQueries({
         predicate: (query) => {
           const head = query.queryKey[0] as { _id?: string } | undefined

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
 import { useRouter } from "@tanstack/react-router"
@@ -22,8 +22,8 @@ import {
   generateQuestionLettersLetterLetterApiIdGenerateQuestionPostMutation,
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   readLetterLettersLetterLetterApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -54,9 +54,7 @@ const GenerateQuestion = ({
   const queryClient = useQueryClient()
   // Subscribe so author_api_id stays correct if /me is refetched mid-session.
   // getQueryData alone never re-renders this dialog.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const router = useRouter()
   const showToast = useCustomToast()
   const [generatedQuestion, setGeneratedQuestion] = useState<string>("")

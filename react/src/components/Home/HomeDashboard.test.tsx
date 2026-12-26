@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render, screen } from "@testing-library/react"
+import { AxiosError, type AxiosResponse } from "axios"
 import { type ReactNode, Suspense } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -12,6 +13,7 @@ import {
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   readUserMePartiesMeGetQueryKey,
 } from "../../client/@tanstack/react-query.gen"
+import { client } from "../../client/client.gen"
 import { HomeDashboard } from "./HomeDashboard"
 
 vi.mock("@tanstack/react-router", () => ({
@@ -183,5 +185,47 @@ describe("Home waiting list late badge", () => {
     expect(quote.closest("blockquote")?.textContent).not.toContain("Late")
     expectWarningBadge(screen.getByText("Late"))
     expect(screen.getByText(/Answer 2 questions/)).toBeTruthy()
+  })
+
+  it("renders the dashboard without a local /me Retry banner when /me fails", async () => {
+    const error = new AxiosError("Request failed with status code 500")
+    error.response = {
+      data: { detail: "boom" },
+      status: 500,
+      statusText: "Error",
+      headers: {},
+      config: {},
+    } as AxiosResponse
+    vi.spyOn(client, "get").mockRejectedValue(error)
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+          staleTime: Number.POSITIVE_INFINITY,
+          refetchOnMount: false,
+          refetchOnWindowFocus: false,
+        },
+      },
+    })
+    queryClient.setQueryData(
+      listDashboardLettersLettersLettersDashboardGetQueryKey(),
+      letters([dashboardQuestion("q_open", "Still open", 0, false, [])]),
+    )
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Suspense fallback={<div>loading</div>}>
+          <HomeDashboard />
+        </Suspense>
+      </QueryClientProvider>,
+    )
+
+    expect(
+      await screen.findByText(/Good (morning|afternoon|evening), there/),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+    expect(screen.queryByText("Couldn't load home")).toBeNull()
   })
 })

@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { AxiosError, type AxiosResponse } from "axios"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -139,29 +133,18 @@ afterEach(() => {
 })
 
 describe("LoopNav", () => {
-  it("shows Retry when /me fails and Start Next Loop after recovery", async () => {
-    const getSpy = vi
-      .spyOn(client, "get")
-      .mockRejectedValueOnce(serverError("boom"))
-      .mockResolvedValueOnce(ok(adminUser))
+  it("does not mount a local /me Retry banner when /me fails", async () => {
+    vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
 
     render(<LoopNavHarness />)
 
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+    })
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
     expect(
       screen.queryByRole("button", { name: /Start Next Loop/i }),
     ).toBeNull()
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-
-    await waitFor(() => {
-      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
-    })
-    expect(
-      await screen.findByRole("button", { name: /Start Next Loop/i }),
-    ).toBeTruthy()
-    expect(getSpy.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
   it("shows Start Next Loop for the group admin when /me succeeds", async () => {

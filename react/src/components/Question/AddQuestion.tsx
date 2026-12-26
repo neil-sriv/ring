@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
@@ -21,8 +21,8 @@ import {
   addQuestionLettersLetterLetterApiIdAddQuestionPostMutation,
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   readLetterLettersLetterLetterApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import { formatApiErrorDetail } from "../../util/misc"
@@ -47,9 +47,7 @@ const AddQuestion = ({ isOpen, onClose, loopApiId }: AddQuestionProps) => {
   const queryClient = useQueryClient()
   // Subscribe so author_api_id stays correct if /me is refetched mid-session
   // (e.g. impersonation). getQueryData alone never re-renders this dialog.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const router = useRouter()
   const showToast = useCustomToast()
   const {

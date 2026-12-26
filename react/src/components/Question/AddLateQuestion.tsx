@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { AxiosError } from "axios"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
@@ -13,9 +13,9 @@ import {
   listDashboardLettersLettersLettersDashboardGetQueryKey,
   listLettersLettersLettersGetQueryKey,
   readLetterLettersLetterLetterApiIdGetQueryKey,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
 import { useAutoResizeTextarea } from "../../hooks/useAutoResizeTextarea"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import useCustomToast from "../../hooks/useCustomToast"
 import { useSubmitOnce } from "../../hooks/useSubmitOnce"
 import {
@@ -39,9 +39,7 @@ function AddLateQuestion({
   onAdded,
 }: AddLateQuestionProps): JSX.Element {
   const queryClient = useQueryClient()
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const showToast = useCustomToast()
   const [questionText, setQuestionText] = useState("")
   const textareaRef = useAutoResizeTextarea(questionText)

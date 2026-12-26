@@ -14,10 +14,10 @@ import type { SearchHit, SearchSort, SearchableType } from "../../client"
 import {
   performSearchSearchSearchGetInfiniteOptions,
   readGroupPartiesGroupGroupApiIdGetOptions,
-  readUserMePartiesMeGetOptions,
 } from "../../client/@tanstack/react-query.gen"
 import { SearchFilters } from "../../components/Common/SearchFilters"
 import { SearchResultRow } from "../../components/Common/SearchResultRow"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { registerSearchFocusHandler } from "../../lib/globalKeyboardShortcuts"
 
 const SEARCH_SORTS = [
@@ -67,9 +67,7 @@ function SearchContent() {
   const { q, group, responder, sort } = Route.useSearch()
   const activeSort: SearchSort = sort ?? "relevance"
   const navigate = useNavigate()
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
   const {
     data: selectedGroup,
     isError: isSelectedGroupError,

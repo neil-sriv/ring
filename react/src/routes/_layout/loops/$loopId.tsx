@@ -7,7 +7,6 @@ import {
   readGroupPartiesGroupGroupApiIdGetOptions,
   readLetterLettersLetterLetterApiIdGetOptions,
 } from "../../../client/@tanstack/react-query.gen"
-import { MeQueryErrorBanner } from "../../../components/Common/MeQueryErrorBanner"
 import { RouteQueryErrorBoundary } from "../../../components/Common/RouteQueryErrorBoundary"
 import DraftLoop from "../../../components/Loops/DraftLoop"
 import EditLetter from "../../../components/Loops/EditLoop"
@@ -68,29 +67,17 @@ function IssueContent() {
     }),
   })
   // Subscribe so admin chrome (Edit Loop, reply tracker) updates when /me
-  // changes in cache. Soft-fail: a mid-session /me error used to hide Edit
-  // Loop / Send now with no recovery until remount restored the profile query.
-  // SENT letters already recover via PublishedLoop's late-answers banner.
-  const { currentUser, isFetching, refetch, showMeRetry } =
-    useCurrentUserQuery()
+  // changes in cache. A mid-session /me error used to hide Edit Loop / Send
+  // now until remount restored the profile query.
+  const { currentUser } = useCurrentUserQuery()
   const { spotify, spotify_action, spotify_error } = Route.useSearch()
   const localDueDate = new Date(loop.send_at)
   const isGroupAdmin =
     group.admin.api_identifier === currentUser?.api_identifier
   const [editLoopOpen, setEditLoopOpen] = useState(false)
-  const showAdminMeRetry = showMeRetry && loop.status !== "SENT"
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-8">
-      {showAdminMeRetry && (
-        <MeQueryErrorBanner
-          onRetry={() => {
-            void refetch()
-          }}
-          isRetrying={isFetching}
-          description="Retry to restore admin actions like editing or sending this loop."
-        />
-      )}
       <header className="border-b pb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">

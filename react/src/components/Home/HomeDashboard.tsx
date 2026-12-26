@@ -4,10 +4,8 @@ import { Link } from "@tanstack/react-router"
 import { Inbox, Plus } from "lucide-react"
 import { useState } from "react"
 import type { DashboardLetter, DashboardQuestion } from "../../client"
-import {
-  listDashboardLettersLettersLettersDashboardGetOptions,
-  readUserMePartiesMeGetOptions,
-} from "../../client/@tanstack/react-query.gen"
+import { listDashboardLettersLettersLettersDashboardGetOptions } from "../../client/@tanstack/react-query.gen"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { getUnansweredQuestions } from "../../util/loopReply"
 import { formatShortDate } from "../../util/loopTime"
 import AddGroup from "../Groups/AddGroup"
@@ -137,11 +135,9 @@ export function HomeDashboard(): JSX.Element {
   const dashboardLoops = useSuspenseQuery({
     ...listDashboardLettersLettersLettersDashboardGetOptions(),
   })
-  const currentUser = useSuspenseQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
-  const userApiId = currentUser.data.api_identifier
-  const hasGroups = currentUser.data.groups.length > 0
+  const { currentUser } = useCurrentUserQuery()
+  const userApiId = currentUser?.api_identifier
+  const hasGroups = (currentUser?.groups.length ?? 0) > 0
 
   const inProgress = [...dashboardLoops.data.in_progress].sort(bySendAtAsc)
   const upcoming = [...dashboardLoops.data.upcoming].sort(bySendAtAsc)
@@ -152,6 +148,10 @@ export function HomeDashboard(): JSX.Element {
   const waitingOnYou: LoopAwaitingReply[] = []
   const waitingOnOthers: DashboardLetter[] = []
   for (const loop of inProgress) {
+    if (!userApiId) {
+      waitingOnOthers.push(loop)
+      continue
+    }
     const unansweredQuestions = getUnansweredQuestions(loop, userApiId)
     if (unansweredQuestions.length > 0) {
       waitingOnYou.push({ loop, unansweredQuestions })
@@ -169,7 +169,7 @@ export function HomeDashboard(): JSX.Element {
     month: "long",
     day: "numeric",
   })
-  const firstName = currentUser.data.name.trim().split(/\s+/)[0] || "there"
+  const firstName = currentUser?.name.trim().split(/\s+/)[0] || "there"
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-8">

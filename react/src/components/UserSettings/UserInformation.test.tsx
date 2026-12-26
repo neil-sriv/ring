@@ -68,16 +68,6 @@ function UserInformationHarness() {
   )
 }
 
-function ok<T>(data: T) {
-  return {
-    data,
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config: {},
-  } as AxiosResponse<T>
-}
-
 function UserInformationWithoutMeHarness() {
   const [queryClient] = useState(
     () =>
@@ -102,32 +92,17 @@ afterEach(() => {
 })
 
 describe("UserInformation /me recovery", () => {
-  it("shows Retry instead of blank profile fields when /me fails", async () => {
+  it("does not mount a local /me Retry banner when /me fails", async () => {
     vi.spyOn(client, "get").mockRejectedValue(serverError("boom"))
 
     render(<UserInformationWithoutMeHarness />)
 
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
-    expect(screen.getByRole("heading", { name: "My profile" })).toBeTruthy()
+    expect(
+      await screen.findByRole("heading", { name: "My profile" }),
+    ).toBeTruthy()
+    expect(screen.queryByText("Couldn't load your profile")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull()
-  })
-
-  it("recovers the profile form after Retry succeeds", async () => {
-    vi.spyOn(client, "get")
-      .mockRejectedValueOnce(serverError("boom"))
-      .mockResolvedValueOnce(ok(me))
-
-    render(<UserInformationWithoutMeHarness />)
-
-    expect(await screen.findByText("Couldn't load your profile")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-
-    await waitFor(() => {
-      expect(screen.queryByText("Couldn't load your profile")).toBeNull()
-    })
-    expect(await screen.findByText("Test User")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy()
   })
 })
 

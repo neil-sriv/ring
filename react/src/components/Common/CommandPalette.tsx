@@ -24,11 +24,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import type { SearchHit, SearchableType } from "../../client"
-import {
-  performSearchSearchSearchGetOptions,
-  readUserMePartiesMeGetOptions,
-} from "../../client/@tanstack/react-query.gen"
+import { performSearchSearchSearchGetOptions } from "../../client/@tanstack/react-query.gen"
 import useAuth from "../../hooks/useAuth"
+import { useCurrentUserQuery } from "../../hooks/useCurrentUserQuery"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { NAV_ITEM_SHORTCUTS, modifierKeyLabel } from "../../lib/keyboard"
 
@@ -126,9 +124,7 @@ export function CommandPalette({
 
   // Subscribe so Groups entries refresh when /me is invalidated (e.g. after
   // create/join group). getQueryData alone never re-renders the palette.
-  const { data: currentUser } = useQuery({
-    ...readUserMePartiesMeGetOptions(),
-  })
+  const { currentUser } = useCurrentUserQuery()
 
   const groups = currentUser?.groups ?? []
 
