@@ -89,7 +89,7 @@ describe("EditLetter save failures", () => {
     render(<EditHarness />)
     await saveTitle("Renamed")
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update loop")).toBeTruthy()
     expect(screen.getByText("edit exploded")).toBeTruthy()
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({ timeout: 20_000 }),
@@ -113,7 +113,7 @@ describe("EditLetter save failures", () => {
     render(<EditHarness />)
     await saveTitle("Renamed")
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update loop")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

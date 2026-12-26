@@ -90,7 +90,7 @@ const AddAdhocLoop = ({ isOpen, onClose, groupApiId }: AddAdhocLoopProps) => {
       err: AxiosError<AddNextLetterLettersLetterLetterTypePostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create adhoc loop",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

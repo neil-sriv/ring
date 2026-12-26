@@ -249,7 +249,7 @@ describe("SendLetterNow", () => {
     const dialog = openDialog()
     fireEvent.click(within(dialog).getByRole("button", { name: "Send now" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't send loop")).toBeTruthy()
     expect(screen.getByText("Letter email was not accepted")).toBeTruthy()
     expect(queryClient.getQueryData<PublicLetter>(letterKey)?.status).toBe(
       "IN_PROGRESS",
