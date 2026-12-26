@@ -85,7 +85,7 @@ const AddLetter = ({ isOpen, onClose, groupApiId }: AddLetterProps) => {
     },
     onError: (err: AxiosError<AddNextLetterLettersLetterPostError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create loop",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

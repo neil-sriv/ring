@@ -139,7 +139,7 @@ describe("AddAdhocLoop create dialog", () => {
     render(<AddHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Create Adhoc Loop" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't create adhoc loop")).toBeTruthy()
     expect(screen.getByText("adhoc exploded")).toBeTruthy()
 
     await waitFor(() => {

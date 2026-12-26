@@ -97,7 +97,7 @@ const EditLetter = ({ isOpen, onClose, loop }: EditLetterProps) => {
       err: AxiosError<EditLetterLettersLetterLetterApiIdEditLetterPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't update loop",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

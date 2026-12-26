@@ -78,7 +78,7 @@ export function SendLetterNow({
       err: AxiosError<SendLetterNowLettersLetterLetterApiIdSendNowPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't send loop",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
