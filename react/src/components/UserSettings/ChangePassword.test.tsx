@@ -108,7 +108,7 @@ describe("ChangePassword form", () => {
     fillPasswordForm()
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update password")).toBeTruthy()
     expect(screen.getByText("password update exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -126,7 +126,7 @@ describe("ChangePassword form", () => {
     fillPasswordForm()
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update password")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()
