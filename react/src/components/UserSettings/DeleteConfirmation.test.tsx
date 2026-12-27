@@ -100,7 +100,7 @@ describe("DeleteConfirmation dialog", () => {
     render(<DeleteConfirmationHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't delete account")).toBeTruthy()
     expect(screen.getByText("delete exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -122,7 +122,7 @@ describe("DeleteConfirmation dialog", () => {
     render(<DeleteConfirmationHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't delete account")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

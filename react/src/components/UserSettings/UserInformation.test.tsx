@@ -161,7 +161,7 @@ describe("UserInformation form", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update profile")).toBeTruthy()
     expect(screen.getByText("update exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -184,7 +184,7 @@ describe("UserInformation form", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update profile")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

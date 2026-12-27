@@ -50,7 +50,7 @@ const ChangePassword = () => {
     },
     onError: (err: AxiosError<UpdatePasswordMePartiesMePasswordPatchError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't update password",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

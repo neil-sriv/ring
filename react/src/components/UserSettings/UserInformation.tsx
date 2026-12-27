@@ -65,7 +65,7 @@ const UserInformation = () => {
     },
     onError: (err: AxiosError<UpdateUserMePartiesMePatchError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't update profile",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

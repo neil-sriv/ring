@@ -61,7 +61,7 @@ const DeleteConfirmation = ({ isOpen, onClose }: DeleteProps) => {
     },
     onError: (err: AxiosError<{ detail?: unknown }>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't delete account",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
