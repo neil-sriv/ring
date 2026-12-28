@@ -56,7 +56,7 @@ function AddLateQuestion({
       err: AxiosError<AddQuestionLettersLetterLetterApiIdAddQuestionPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't add late question",
         formatApiErrorDetail(
           err.response?.data?.detail,
           "Failed to add a late question. Please try again.",

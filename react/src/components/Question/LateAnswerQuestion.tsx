@@ -94,7 +94,7 @@ function LateAnswerQuestion({
       err: AxiosError<UpsertResponseQuestionsQuestionQuestionApiIdUpsertResponsePostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't submit late answer",
         formatApiErrorDetail(
           err.response?.data?.detail,
           "Failed to submit late answer. Please try again.",

@@ -185,7 +185,7 @@ describe("LateAnswerQuestion form", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "Submit Late Answer" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't submit late answer")).toBeTruthy()
     expect(screen.getByText("submit exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -211,7 +211,7 @@ describe("LateAnswerQuestion form", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "Submit Late Answer" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't submit late answer")).toBeTruthy()
     expect(
       screen.getByText("Failed to submit late answer. Please try again."),
     ).toBeTruthy()

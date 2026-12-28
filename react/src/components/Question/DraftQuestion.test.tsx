@@ -296,7 +296,7 @@ describe("DraftQuestion delete", () => {
     const confirm = await openDeleteConfirm()
     fireEvent.click(confirm)
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't delete question")).toBeTruthy()
     expect(screen.getByText("delete exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -318,7 +318,7 @@ describe("DraftQuestion delete", () => {
     const confirm = await openDeleteConfirm()
     fireEvent.click(confirm)
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't delete question")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()
@@ -394,6 +394,7 @@ describe("DraftQuestion upsert timeout", () => {
       },
       { timeout: 3000 },
     )
+    expect(await screen.findByText("Couldn't save answer")).toBeTruthy()
     expect(await screen.findByText("Failed to save answer.")).toBeTruthy()
     expect(await screen.findByText("Couldn't save")).toBeTruthy()
     expect(screen.queryByPlaceholderText("Saving...")).toBeNull()

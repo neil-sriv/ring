@@ -156,7 +156,7 @@ describe("GenerateQuestion dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Generate" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't generate question")).toBeTruthy()
     expect(screen.getByText("llm exploded")).toBeTruthy()
 
     const generate = screen.getByRole("button", { name: "Generate" })
