@@ -134,7 +134,7 @@ describe("AddQuestion dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't create question")).toBeTruthy()
     expect(screen.getByText("create exploded")).toBeTruthy()
 
     const save = screen.getByRole("button", { name: "Save" })
@@ -157,7 +157,7 @@ describe("AddQuestion dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't create question")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

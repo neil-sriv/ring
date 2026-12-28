@@ -189,7 +189,7 @@ function ResponseBlock(props: ResponseBlockProps) {
           const axiosError = error as AxiosError<{ detail?: unknown }>
           if (job.showStatus) {
             showToast(
-              "Error!",
+              "Couldn't save answer",
               formatApiErrorDetail(
                 axiosError.response?.data?.detail,
                 "Failed to save answer.",
@@ -415,7 +415,7 @@ function DraftQuestion({
       error: AxiosError<DeleteQuestionQuestionsQuestionQuestionApiIdDeleteError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't delete question",
         formatApiErrorDetail(error.response?.data?.detail),
         "error",
       )
@@ -603,7 +603,7 @@ function DraftQuestion({
     } catch (error) {
       const axiosError = error as AxiosError<{ detail?: unknown }>
       showToast(
-        "Error!",
+        "Couldn't upload image",
         formatApiErrorDetail(
           axiosError.response?.data?.detail,
           "Failed to upload image.",
@@ -682,7 +682,7 @@ function DraftQuestion({
 
       const axiosError = error as AxiosError<{ detail?: unknown }>
       showToast(
-        "Error!",
+        "Couldn't delete image",
         formatApiErrorDetail(
           axiosError.response?.data?.detail,
           "Failed to delete image.",

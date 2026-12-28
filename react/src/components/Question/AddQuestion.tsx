@@ -83,7 +83,7 @@ const AddQuestion = ({ isOpen, onClose, loopApiId }: AddQuestionProps) => {
       err: AxiosError<AddQuestionLettersLetterLetterApiIdAddQuestionPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create question",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

@@ -289,7 +289,7 @@ describe("LoopQuestionActions", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "Add Late Question" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't add late question")).toBeTruthy()
     expect(screen.getByText(LATE_QUESTION_CUTOFF_REASON)).toBeTruthy()
     expect(
       screen.getByRole("textbox", { name: "What should everyone answer?" }),

@@ -94,7 +94,7 @@ const GenerateQuestion = ({
       err: AxiosError<AddQuestionLettersLetterLetterApiIdAddQuestionPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't generate question",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
@@ -113,7 +113,7 @@ const GenerateQuestion = ({
       err: AxiosError<AddQuestionLettersLetterLetterApiIdAddQuestionPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create question",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )
