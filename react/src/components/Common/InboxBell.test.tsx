@@ -234,7 +234,7 @@ describe("InboxBell mark actions", () => {
       await screen.findByRole("button", { name: "Mark all read" }),
     )
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't mark all as read")).toBeTruthy()
     expect(screen.getByText("inbox exploded")).toBeTruthy()
 
     await waitFor(() => {
@@ -245,6 +245,24 @@ describe("InboxBell mark actions", () => {
           }) as HTMLButtonElement
         ).disabled,
       ).toBe(false)
+    })
+  })
+
+  it("toasts Couldn't mark as read when opening an unread item fails", async () => {
+    installGets()
+    vi.spyOn(client, "post").mockRejectedValue(serverError("mark read failed"))
+
+    render(<InboxHarness />)
+    await openInbox()
+    fireEvent.click(await screen.findByRole("button", { name: /Loop ready/i }))
+
+    expect(await screen.findByText("Couldn't mark as read")).toBeTruthy()
+    expect(screen.getByText("mark read failed")).toBeTruthy()
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/loops/$loopId",
+        params: { loopId: "lttr_1" },
+      })
     })
   })
 })
