@@ -56,8 +56,7 @@ class RingConfig(BaseSettings):
         IDP_DIRECTORY_API_TOKEN (str): Static Bearer token for identity routes
         GENESIS_AUTHN_TOKEN_URL (str): AuthN token endpoint for directory JWT
         GENESIS_DIRECTORY_CLIENT_ID (str): Confidential directory client id
-        GENESIS_DIRECTORY_PRIVATE_KEY (str): PEM private key for private_key_jwt
-        GENESIS_DIRECTORY_KEY_ID (str): Optional JWK kid; empty uses thumbprint
+        GENESIS_DIRECTORY_CLIENT_SECRET (str): Directory client secret
         GENESIS_DIRECTORY_RESOURCE (str): Directory resource audience
         GENESIS_DIRECTORY_SCOPE (str): Directory client-credentials scope
         AUTH_DUAL_WRITE (bool): Upsert identities on user changes
@@ -112,12 +111,10 @@ class RingConfig(BaseSettings):
     # Auth is Authorization: Bearer $IDP_DIRECTORY_API_TOKEN.
     IDENTITY_SERVICE_BASE_URL: str = ""
     IDP_DIRECTORY_API_TOKEN: str = ""
-    # Directory calls for backfill use client_credentials + private_key_jwt.
-    # Ring holds the private key; genesis stores only the public JWK.
+    # Directory calls for backfill use client_credentials + client_secret_basic.
     GENESIS_AUTHN_TOKEN_URL: str = ""
     GENESIS_DIRECTORY_CLIENT_ID: str = ""
-    GENESIS_DIRECTORY_PRIVATE_KEY: str = ""
-    GENESIS_DIRECTORY_KEY_ID: str = ""
+    GENESIS_DIRECTORY_CLIENT_SECRET: str = ""
     GENESIS_DIRECTORY_RESOURCE: str = "https://id.neilsriv.tech"
     GENESIS_DIRECTORY_SCOPE: str = "directory:write"
     AUTH_DUAL_WRITE: bool = False

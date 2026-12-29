@@ -83,10 +83,9 @@ def directory_client_config_from_ring(
         DirectoryTokenConfig(
             token_url=ring_config.GENESIS_AUTHN_TOKEN_URL,
             client_id=ring_config.GENESIS_DIRECTORY_CLIENT_ID,
-            private_key_pem=ring_config.GENESIS_DIRECTORY_PRIVATE_KEY,
+            client_secret=ring_config.GENESIS_DIRECTORY_CLIENT_SECRET,
             resource=ring_config.GENESIS_DIRECTORY_RESOURCE,
             scope=ring_config.GENESIS_DIRECTORY_SCOPE,
-            key_id=ring_config.GENESIS_DIRECTORY_KEY_ID,
             timeout_seconds=timeout,
         ),
     )

@@ -1,15 +1,12 @@
-"""Directory private_key_jwt assertion and token cache."""
+"""Directory client_secret_basic token request and cache."""
 
 from __future__ import annotations
 
+import base64
 import json
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
-
-import jwt
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 
 from ring.auth.idp_client.token import (
     DirectoryTokenConfig,
@@ -17,17 +14,9 @@ from ring.auth.idp_client.token import (
 )
 
 
-def _rsa_pem() -> str:
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    return key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    ).decode()
-
-
 class _TokenHandler(BaseHTTPRequestHandler):
     last_form: dict[str, str] = {}
+    last_authorization: str = ""
 
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
@@ -36,6 +25,9 @@ class _TokenHandler(BaseHTTPRequestHandler):
             part.split("=", 1) for part in raw.split("&") if "=" in part
         )
         _TokenHandler.last_form = {key: value for key, value in form.items()}
+        _TokenHandler.last_authorization = self.headers.get(
+            "Authorization", ""
+        )
         body = json.dumps(
             {
                 "access_token": "directory-access-token",
@@ -53,7 +45,9 @@ class _TokenHandler(BaseHTTPRequestHandler):
         return None
 
 
-def test_token_request_uses_private_key_jwt_and_directory_resource() -> None:
+def test_token_request_uses_client_secret_basic_and_directory_resource() -> (
+    None
+):
     server = HTTPServer(("127.0.0.1", 0), _TokenHandler)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -64,7 +58,7 @@ def test_token_request_uses_private_key_jwt_and_directory_resource() -> None:
             DirectoryTokenConfig(
                 token_url=token_url,
                 client_id="ring-directory",
-                private_key_pem=_rsa_pem(),
+                client_secret="directory-secret",
                 resource="https://id.neilsriv.tech",
                 scope="directory:write",
             )
@@ -77,16 +71,14 @@ def test_token_request_uses_private_key_jwt_and_directory_resource() -> None:
             for key, value in _TokenHandler.last_form.items()
         }
         assert form["grant_type"] == "client_credentials"
-        assert form["client_id"] == "ring-directory"
         assert form["scope"] == "directory:write"
         assert form["resource"] == "https://id.neilsriv.tech"
-        assertion = form["client_assertion"]
-        header = jwt.get_unverified_header(assertion)
-        claims = jwt.decode(assertion, options={"verify_signature": False})
-        assert header["alg"] == "RS256"
-        assert claims["iss"] == "ring-directory"
-        assert claims["sub"] == "ring-directory"
-        assert claims["aud"] == token_url
-        assert claims["jti"]
+        assert "client_id" not in form
+        assert "client_secret" not in form
+        assert "client_assertion" not in form
+        scheme, encoded = _TokenHandler.last_authorization.split(" ", 1)
+        assert scheme == "Basic"
+        decoded = base64.b64decode(encoded).decode()
+        assert decoded == "ring-directory:directory-secret"
     finally:
         server.shutdown()
