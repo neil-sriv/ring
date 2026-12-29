@@ -76,11 +76,11 @@ export function InboxBell() {
     })
   }
 
-  function toastInboxError(err: unknown) {
+  function toastInboxError(err: unknown, title: string) {
     const detail = (err as AxiosError<{ detail?: unknown }>).response?.data
       ?.detail
     showToast(
-      "Something went wrong.",
+      title,
       formatApiErrorDetail(detail, "Couldn't update inbox. Please try again."),
       "error",
     )
@@ -90,14 +90,14 @@ export function InboxBell() {
     ...readInboxItemNotificationsInboxInboxApiIdReadPostMutation(),
     onSuccess: refreshInbox,
     onError: (err) => {
-      toastInboxError(err)
+      toastInboxError(err, "Couldn't mark as read")
     },
   })
   const markAll = useMutation({
     ...readAllInboxNotificationsInboxReadAllPostMutation(),
     onSuccess: refreshInbox,
     onError: (err) => {
-      toastInboxError(err)
+      toastInboxError(err, "Couldn't mark all as read")
     },
   })
   const markAllOnce = useSubmitOnce()
