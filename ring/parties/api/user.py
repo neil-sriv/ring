@@ -5,10 +5,7 @@ from typing import Sequence
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from ring.api_identifier import util as api_identifier_crud
-from ring.auth.dual_sync.service import (
-    schedule_identity_compare,
-    schedule_identity_upsert,
-)
+from ring.auth.dual_sync.service import schedule_identity_upsert
 from ring.fastapp.dependencies import (
     AuthenticatedRequestDependencies,
     RequestDependenciesBase,
@@ -42,7 +39,6 @@ router = APIRouter()
 
 @router.get("/me", response_model=UserSchema)
 def read_user_me(
-    background_tasks: BackgroundTasks,
     req_dep: AuthenticatedRequestDependencies = Depends(
         get_request_dependencies,
     ),
@@ -50,13 +46,11 @@ def read_user_me(
     """Get the current authenticated user's information.
 
     Args:
-        background_tasks (BackgroundTasks): Dual-read compare after response
         req_dep (AuthenticatedRequestDependencies): Request dependencies
 
     Returns:
         User: Current user's information
     """
-    schedule_identity_compare(background_tasks, req_dep.current_user)
     return req_dep.current_user
 
 

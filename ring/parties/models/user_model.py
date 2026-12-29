@@ -39,6 +39,8 @@ class User(Base, APIIdentified, PydanticModel, CreatedAtMixin):
         email (str): User's unique email address
         hashed_password (str): Securely hashed password
         api_identifier (str): Unique API identifier with 'usr' prefix
+        genesis_sub (str | None): Genesis directory subject id, unset until
+            backfill. Not a foreign key and not Ring's api_identifier.
         groups (list[Group]): Groups the user is a member of
         responses (list[Response]): User's responses to questions
         notification_subscriptions (list[Subscription]): Web push subscriptions
@@ -58,6 +60,9 @@ class User(Base, APIIdentified, PydanticModel, CreatedAtMixin):
     email: Mapped[str] = mapped_column(unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column()
     api_identifier: Mapped[str] = mapped_column(unique=True, index=True)
+    genesis_sub: Mapped[Optional[str]] = mapped_column(
+        unique=True, index=True, nullable=True, default=None
+    )
     admin: Mapped[bool] = mapped_column(
         default=False, server_default="false", nullable=False
     )

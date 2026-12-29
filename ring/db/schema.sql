@@ -12,10 +12,12 @@ CREATE TABLE public."user" (
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now():::TIMESTAMPTZ,
 	admin BOOL NOT NULL DEFAULT false,
 	spotify_refresh_token VARCHAR NULL,
+	genesis_sub VARCHAR NULL,
 	CONSTRAINT user_pkey PRIMARY KEY (id ASC),
 	UNIQUE INDEX ix_user_api_identifier (api_identifier ASC),
 	INDEX ix_user_created_at (created_at ASC),
 	UNIQUE INDEX ix_user_email (email ASC),
+	UNIQUE INDEX ix_user_genesis_sub (genesis_sub ASC),
 	INDEX ix_user_id (id ASC)
 );
 CREATE SEQUENCE public.group_id_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1;
