@@ -172,7 +172,7 @@ export function GroupKeyValuesTable({
       setEditableData(cloneKeyValues(lastSavedRef.current))
       setEditorKey((key) => key + 1)
       showToast(
-        "Something went wrong.",
+        "Couldn't save store",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

@@ -102,7 +102,7 @@ const ImpersonateUser = ({ user, isOpen, onClose }: ImpersonateUserProps) => {
       err: AxiosError<ImpersonateUserTokenImpersonateUserTokenPostError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't impersonate user",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

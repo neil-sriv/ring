@@ -64,7 +64,7 @@ function ResetPassword() {
     },
     onError: (err: AxiosError<ResetPasswordResetPasswordTokenPostError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't reset password",
         formatApiErrorDetail(err.response?.data?.detail),
         "error",
       )

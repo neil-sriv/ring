@@ -79,7 +79,7 @@ const EditUser = ({ user, isOpen, onClose }: EditUserProps) => {
       error: AxiosError<UpdateUserByIdPartiesUserUserApiIdPatchError>,
     ) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't update user",
         formatApiErrorDetail(error.response?.data?.detail),
         "error",
       )

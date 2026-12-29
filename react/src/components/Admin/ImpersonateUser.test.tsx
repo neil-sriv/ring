@@ -157,7 +157,7 @@ describe("ImpersonateUser dialog", () => {
     render(<ImpersonateUserHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't impersonate user")).toBeTruthy()
     expect(screen.getByText("impersonate exploded")).toBeTruthy()
 
     const submit = screen.getByRole("button", { name: "Impersonate" })
@@ -178,7 +178,7 @@ describe("ImpersonateUser dialog", () => {
     render(<ImpersonateUserHarness />)
     fireEvent.click(screen.getByRole("button", { name: "Impersonate" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't impersonate user")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()

@@ -11,6 +11,12 @@ import { REQUEST_TIMEOUT_MS } from "../util/requestTimeout"
 const GROUP_A = "grp_a"
 const GROUP_B = "grp_b"
 
+const showToast = vi.fn()
+
+vi.mock("../hooks/useCustomToast", () => ({
+  default: () => showToast,
+}))
+
 vi.mock("@microlink/react-json-view", () => ({
   default: function MockReactJson({
     src,
@@ -136,6 +142,7 @@ async function settleEditor() {
 
 afterEach(() => {
   cleanup()
+  showToast.mockReset()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -255,5 +262,48 @@ describe("GroupStoreTab", () => {
     }
     expect(putCall.timeout).toBe(REQUEST_TIMEOUT_MS)
     expect(postCall.timeout).toBe(REQUEST_TIMEOUT_MS)
+  })
+
+  it("toasts Couldn't save store when the PUT returns 500", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(client, "put").mockRejectedValue({
+      response: { data: { detail: "store exploded" } },
+    })
+    vi.spyOn(client, "get").mockResolvedValue(okResponse)
+
+    render(<StoreHarness initialGroupId={GROUP_A} />)
+    await settleEditor()
+
+    fireEvent.click(screen.getByRole("button", { name: "onEdit" }))
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(showToast).toHaveBeenCalledWith(
+      "Couldn't save store",
+      "store exploded",
+      "error",
+    )
+    expect(screen.getByText("Couldn't save. Edit again to retry.")).toBeTruthy()
+  })
+
+  it("toasts Couldn't save store when the PUT has no response body", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(client, "put").mockRejectedValue({})
+    vi.spyOn(client, "get").mockResolvedValue(okResponse)
+
+    render(<StoreHarness initialGroupId={GROUP_A} />)
+    await settleEditor()
+
+    fireEvent.click(screen.getByRole("button", { name: "onEdit" }))
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(showToast).toHaveBeenCalledWith(
+      "Couldn't save store",
+      "Something went wrong. Please try again.",
+      "error",
+    )
   })
 })

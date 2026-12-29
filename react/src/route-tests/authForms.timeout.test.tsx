@@ -29,6 +29,10 @@ function ok(data: unknown) {
   }
 }
 
+function networkError() {
+  return new AxiosError("Network Error", AxiosError.ERR_NETWORK)
+}
+
 function serverError(detail: string) {
   const error = new AxiosError("Request failed with status code 500")
   error.response = {
@@ -275,5 +279,79 @@ describe("auth form request timeouts", () => {
     expect(call.url).toBe("/reset-password/{token}")
     expect(call.path?.token).toBe("tok_reset")
     expect(call.timeout).toBe(REQUEST_TIMEOUT_MS)
+  })
+
+  it("toasts Couldn't send reset email on a 500", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(serverError("request exploded"))
+
+    await renderAuthRoute("/reset-password")
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }))
+
+    expect(await screen.findByText("Couldn't send reset email")).toBeTruthy()
+    expect(screen.getByText("request exploded")).toBeTruthy()
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false)
+    })
+  })
+
+  it("toasts Couldn't send reset email when there is no response body", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(networkError())
+
+    await renderAuthRoute("/reset-password")
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }))
+
+    expect(await screen.findByText("Couldn't send reset email")).toBeTruthy()
+    expect(
+      screen.getByText("Something went wrong. Please try again."),
+    ).toBeTruthy()
+  })
+
+  it("toasts Couldn't reset password on a 500", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(serverError("reset exploded"))
+
+    await renderAuthRoute("/reset-password/tok_reset")
+    fireEvent.change(screen.getByLabelText("New Password"), {
+      target: { value: "newpassword123" },
+    })
+    fireEvent.change(screen.getByLabelText("Confirm Password"), {
+      target: { value: "newpassword123" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Reset Password" }))
+
+    expect(await screen.findByText("Couldn't reset password")).toBeTruthy()
+    expect(screen.getByText("reset exploded")).toBeTruthy()
+
+    const submit = screen.getByRole("button", { name: "Reset Password" })
+    await waitFor(() => {
+      expect((submit as HTMLButtonElement).disabled).toBe(false)
+    })
+  })
+
+  it("toasts Couldn't reset password when there is no response body", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(networkError())
+
+    await renderAuthRoute("/reset-password/tok_reset")
+    fireEvent.change(screen.getByLabelText("New Password"), {
+      target: { value: "newpassword123" },
+    })
+    fireEvent.change(screen.getByLabelText("Confirm Password"), {
+      target: { value: "newpassword123" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Reset Password" }))
+
+    expect(await screen.findByText("Couldn't reset password")).toBeTruthy()
+    expect(
+      screen.getByText("Something went wrong. Please try again."),
+    ).toBeTruthy()
   })
 })

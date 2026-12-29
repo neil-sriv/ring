@@ -126,7 +126,7 @@ describe("EditUser dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update user")).toBeTruthy()
     expect(screen.getByText("update exploded")).toBeTruthy()
 
     const save = screen.getByRole("button", { name: "Save" })
@@ -149,7 +149,7 @@ describe("EditUser dialog", () => {
     })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(await screen.findByText("Something went wrong.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't update user")).toBeTruthy()
     expect(
       screen.getByText("Something went wrong. Please try again."),
     ).toBeTruthy()
