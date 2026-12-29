@@ -121,6 +121,26 @@ def test_upsert_success_and_failure_are_counted() -> None:
     assert snapshot.write_success_rate == 0.5
 
 
+def test_existing_directory_email_links_and_puts() -> None:
+    fake = FakeDirectoryClient()
+    set_directory_client_override(fake)
+    fake.seed(
+        subject_id="usr_invited001",
+        email="a@example.com",
+        name="Invited",
+        hashed_password=None,
+        created_at=CREATED_Z,
+    )
+    assert run_identity_upsert(_local()) is True
+    assert fake.create_calls == []
+    subject_id, payload = fake.put_calls[0]
+    assert subject_id == "usr_invited001"
+    assert payload.hashed_password == HASH
+    stored = fake.get_subject("usr_invited001")
+    assert stored is not None
+    assert stored.credential_present is True
+
+
 def test_put_uses_genesis_sub_not_api_identifier() -> None:
     fake = FakeDirectoryClient()
     set_directory_client_override(fake)

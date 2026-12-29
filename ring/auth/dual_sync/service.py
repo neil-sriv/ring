@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from ring.auth.dual_sync.metrics import DualSyncSnapshot, metrics
 from ring.auth.idp_client.directory import (
+    DirectoryClient,
+    DirectoryClientError,
     SubjectCreate,
     SubjectPut,
     format_created_at,
@@ -111,9 +113,9 @@ def schedule_identity_upsert(
 ) -> None:
     """After a successful Ring commit, write the directory subject.
 
-    New users are created with POST. Existing linked users are replaced
-    with PUT. Ring never sends api_identifier. Failures are logged and
-    do not fail the Ring request.
+    Linked users are replaced with PUT. Unlinked users match by email,
+    or POST a new subject, then store genesis_sub. Ring never sends
+    api_identifier. Failures are logged and do not fail the Ring request.
     """
     del background_tasks
     if not get_config().AUTH_DUAL_WRITE:
@@ -147,32 +149,20 @@ def run_identity_upsert(
             local.email,
         )
         return False
+    genesis_sub = local.genesis_sub
     try:
-        if local.genesis_sub:
-            client.put_subject(
-                local.genesis_sub,
-                SubjectPut(
-                    email=local.email,
-                    name=local.name,
-                    hashed_password=local.hashed_password,
-                ),
-            )
+        if genesis_sub:
+            _put_subject(client, genesis_sub, local)
         else:
-            subject = client.create_subject(
-                SubjectCreate(
-                    email=local.email,
-                    name=local.name,
-                    hashed_password=local.hashed_password,
-                    created_at=format_created_at(local.created_at),
-                )
-            )
-            _store_genesis_sub(subject.id, db=db, user=user, local=local)
+            genesis_sub = _link_or_create(client, local)
+            _store_genesis_sub(genesis_sub, db=db, user=user, local=local)
+            _put_subject(client, genesis_sub, local)
     except Exception:
         metrics.record_write_failure()
         logger.exception(
             "auth.dual_write failure email={} genesis_sub={}",
             local.email,
-            local.genesis_sub,
+            genesis_sub,
         )
         _log_write_rate(metrics.snapshot())
         return False
@@ -180,10 +170,48 @@ def run_identity_upsert(
     logger.info(
         "auth.dual_write success email={} genesis_sub={}",
         local.email,
-        local.genesis_sub,
+        genesis_sub,
     )
     _log_write_rate(metrics.snapshot())
     return True
+
+
+def _put_subject(
+    client: DirectoryClient,
+    genesis_sub: str,
+    local: LocalIdentity,
+) -> None:
+    client.put_subject(
+        genesis_sub,
+        SubjectPut(
+            email=local.email,
+            name=local.name,
+            hashed_password=local.hashed_password,
+        ),
+    )
+
+
+def _link_or_create(client: DirectoryClient, local: LocalIdentity) -> str:
+    existing = client.get_by_email(local.email)
+    if existing is not None:
+        return existing.id
+    try:
+        created = client.create_subject(
+            SubjectCreate(
+                email=local.email,
+                name=local.name,
+                hashed_password=local.hashed_password,
+                created_at=format_created_at(local.created_at),
+            )
+        )
+    except DirectoryClientError as exc:
+        if exc.status_code != 409:
+            raise
+        matched = client.get_by_email(local.email)
+        if matched is None:
+            raise
+        return matched.id
+    return created.id
 
 
 def _store_genesis_sub(
@@ -193,18 +221,28 @@ def _store_genesis_sub(
     user: User | None,
     local: LocalIdentity,
 ) -> None:
-    if user is not None:
-        user.genesis_sub = genesis_sub
+    try:
+        if user is not None:
+            user.genesis_sub = genesis_sub
+            if db is not None:
+                db.commit()
+            return
+        if db is None:
+            return
+        stored = db.get(User, local.user_id)
+        if stored is None:
+            return
+        stored.genesis_sub = genesis_sub
+        db.commit()
+    except Exception:
         if db is not None:
-            db.commit()
-        return
-    if db is None:
-        return
-    stored = db.get(User, local.user_id)
-    if stored is None:
-        return
-    stored.genesis_sub = genesis_sub
-    db.commit()
+            db.rollback()
+        logger.exception(
+            "auth.dual_write store failed email={} genesis_sub={}",
+            local.email,
+            genesis_sub,
+        )
+        raise
 
 
 def run_identity_compare(local: LocalIdentity) -> None:

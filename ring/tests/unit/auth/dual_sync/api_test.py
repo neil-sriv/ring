@@ -107,6 +107,37 @@ def test_create_user_posts_subject_and_stores_genesis_sub(
     assert metrics.snapshot().write_successes == 1
 
 
+def test_create_user_links_existing_directory_email(
+    unauthenticated_client: TestClient,
+    faker,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    fake_directory: FakeDirectoryClient,
+) -> None:
+    _enable_dual(monkeypatch, write=True)
+    email, name, password = faker.email(), faker.name(), faker.password()
+    fake_directory.seed(
+        subject_id="usr_invitedapi1",
+        email=email,
+        name="Invited",
+        hashed_password=None,
+        created_at="2024-01-15T12:00:00Z",
+    )
+    response = unauthenticated_client.post(
+        "/parties/user",
+        json={"email": email, "name": name, "password": password},
+    )
+    assert response.status_code == 201
+    db_session.expire_all()
+    user = db_session.query(User).filter(User.email == email).one()
+    assert fake_directory.create_calls == []
+    assert user.genesis_sub == "usr_invitedapi1"
+    assert fake_directory.put_calls[0][0] == "usr_invitedapi1"
+    assert (
+        fake_directory.put_calls[0][1].hashed_password == user.hashed_password
+    )
+
+
 def test_dual_write_failure_does_not_fail_signup(
     unauthenticated_client: TestClient,
     faker,
