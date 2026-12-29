@@ -192,7 +192,7 @@ def reset_password(
     reset_user_password(db_user, new_password_data.new_password)
     ott.used = True
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, db_user)
+    schedule_identity_upsert(background_tasks, db_user, req_dep.db)
     return ResponseMessage(message="Password updated successfully")
 
 

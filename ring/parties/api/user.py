@@ -89,7 +89,7 @@ def create_user(
         password=user.password,
     )
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, db_user)
+    schedule_identity_upsert(background_tasks, db_user, req_dep.db)
     return db_user
 
 
@@ -138,7 +138,7 @@ def register_user(
         req_dep.db, db_group.api_identifier, db_user.api_identifier
     )
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, db_user)
+    schedule_identity_upsert(background_tasks, db_user, req_dep.db)
     return db_user
 
 
@@ -243,7 +243,7 @@ def update_user_by_id(
     if user_update.name is not None:
         db_user.name = user_update.name
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, db_user)
+    schedule_identity_upsert(background_tasks, db_user, req_dep.db)
     return db_user
 
 
@@ -284,7 +284,9 @@ def update_user_me(
     if current_user_update_data.name:
         req_dep.current_user.name = current_user_update_data.name
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, req_dep.current_user)
+    schedule_identity_upsert(
+        background_tasks, req_dep.current_user, req_dep.db
+    )
     return req_dep.current_user
 
 
@@ -327,7 +329,9 @@ def update_password_me(
     )
     req_dep.current_user.hashed_password = hashed_password
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, req_dep.current_user)
+    schedule_identity_upsert(
+        background_tasks, req_dep.current_user, req_dep.db
+    )
     return ResponseMessage(message="Password updated successfully")
 
 
@@ -364,7 +368,7 @@ def update_user_admin(
         raise HTTPException(status_code=400, detail="User is already an admin")
     user_crud.make_user_admin(req_dep.db, user)
     req_dep.db.commit()
-    schedule_identity_upsert(background_tasks, user)
+    schedule_identity_upsert(background_tasks, user, req_dep.db)
     return ResponseMessage(message="User admin status updated successfully")
 
 
