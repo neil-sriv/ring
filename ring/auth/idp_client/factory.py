@@ -1,8 +1,4 @@
-"""Thin Ring wiring over vendored genesis-idp.
-
-Sync ``HttpIdentityClient`` only. Dual-sync runs in FastAPI BackgroundTasks
-and CLI scripts.
-"""
+"""Ring wiring for the genesis directory client and leftover identity reads."""
 
 from __future__ import annotations
 

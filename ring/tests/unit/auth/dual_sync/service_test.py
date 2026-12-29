@@ -11,7 +11,11 @@ from ring.auth.dual_sync.service import (
     run_identity_compare,
     run_identity_upsert,
 )
-from ring.auth.idp_client.factory import set_identity_client_override
+from ring.auth.idp_client.directory import FakeDirectoryClient
+from ring.auth.idp_client.factory import (
+    set_directory_client_override,
+    set_identity_client_override,
+)
 from ring.vendor.genesis_idp import (
     FakeIdentityClient,
     Identity,
@@ -25,12 +29,14 @@ CREATED_Z = "2024-01-15T12:00:00Z"
 
 def _local(**kwargs: object) -> LocalIdentity:
     values: dict[str, object] = {
+        "user_id": 1,
         "external_id": "usr_1",
         "email": "a@example.com",
         "name": "A",
         "hashed_password": HASH,
         "admin": False,
         "created_at": CREATED,
+        "genesis_sub": None,
     }
     values.update(kwargs)
     return LocalIdentity(**values)  # type: ignore[arg-type]
@@ -54,11 +60,13 @@ def _remote(**overrides: object) -> Identity:
 def setup_function() -> None:
     metrics.reset()
     set_identity_client_override(None)
+    set_directory_client_override(None)
 
 
 def teardown_function() -> None:
     metrics.reset()
     set_identity_client_override(None)
+    set_directory_client_override(None)
 
 
 def test_diff_identity_missing_and_fields() -> None:
@@ -98,18 +106,59 @@ def test_diff_does_not_include_id_or_updated_at() -> None:
 
 
 def test_upsert_success_and_failure_are_counted() -> None:
-    fake = FakeIdentityClient()
-    set_identity_client_override(fake)
+    fake = FakeDirectoryClient()
+    set_directory_client_override(fake)
     assert run_identity_upsert(_local()) is True
-    assert fake.upsert_calls[0].hashed_password == HASH
-    assert fake.upsert_calls[0].hashed_password.startswith("$")
+    assert fake.create_calls[0].hashed_password == HASH
+    assert fake.create_calls[0].hashed_password.startswith("$")
+    assert "api_identifier" not in fake.create_calls[0].request_body()
     assert metrics.snapshot().write_successes == 1
-    fake.fail_upserts = True
-    assert run_identity_upsert(_local()) is False
+    fake.fail_writes = True
+    assert run_identity_upsert(_local(genesis_sub="usr_linked0001")) is False
     snapshot = metrics.snapshot()
     assert snapshot.write_attempts == 2
     assert snapshot.write_failures == 1
     assert snapshot.write_success_rate == 0.5
+
+
+def test_existing_directory_email_links_and_puts() -> None:
+    fake = FakeDirectoryClient()
+    set_directory_client_override(fake)
+    fake.seed(
+        subject_id="usr_invited001",
+        email="a@example.com",
+        name="Invited",
+        hashed_password=None,
+        created_at=CREATED_Z,
+    )
+    assert run_identity_upsert(_local()) is True
+    assert fake.create_calls == []
+    subject_id, payload = fake.put_calls[0]
+    assert subject_id == "usr_invited001"
+    assert payload.hashed_password == HASH
+    stored = fake.get_subject("usr_invited001")
+    assert stored is not None
+    assert stored.credential_present is True
+
+
+def test_put_uses_genesis_sub_not_api_identifier() -> None:
+    fake = FakeDirectoryClient()
+    set_directory_client_override(fake)
+    fake.seed(
+        subject_id="usr_linked0001",
+        email="a@example.com",
+        name="A",
+        hashed_password=HASH,
+        created_at=CREATED_Z,
+    )
+    assert run_identity_upsert(_local(genesis_sub="usr_linked0001")) is True
+    subject_id, payload = fake.put_calls[0]
+    assert subject_id == "usr_linked0001"
+    assert payload.request_body() == {
+        "email": "a@example.com",
+        "name": "A",
+        "hashed_password": HASH,
+    }
 
 
 def test_upsert_skipped_when_unconfigured() -> None:

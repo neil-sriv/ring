@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from ring.auth.dual_sync.metrics import metrics
-from ring.auth.idp_client.factory import identity_client_config_from_ring
+from ring.auth.idp_client.factory import directory_configured
 from ring.auth.schemas.dual_sync import DualSyncStats
 from ring.fastapp.config import get_config
 from ring.fastapp.dependencies import (
@@ -33,12 +33,11 @@ def read_dual_sync_stats(
     if not req_dep.current_user.admin:
         raise HTTPException(status_code=403, detail="Unauthorized")
     config = get_config()
-    client_config = identity_client_config_from_ring(config)
     snapshot = metrics.snapshot()
     return DualSyncStats(
         dual_write_enabled=config.AUTH_DUAL_WRITE,
         dual_read_enabled=config.AUTH_DUAL_READ,
-        identity_configured=client_config.configured,
+        identity_configured=directory_configured(config),
         write_attempts=snapshot.write_attempts,
         write_successes=snapshot.write_successes,
         write_failures=snapshot.write_failures,
