@@ -60,7 +60,7 @@ def test_flags_default_off() -> None:
     config = get_config()
     assert config.AUTH_DUAL_WRITE is False
     assert config.IDENTITY_SERVICE_BASE_URL == ""
-    assert config.GENESIS_DIRECTORY_PRIVATE_KEY == ""
+    assert config.GENESIS_DIRECTORY_CLIENT_SECRET == ""
 
 
 def test_create_user_does_not_dual_write_when_flag_off(
