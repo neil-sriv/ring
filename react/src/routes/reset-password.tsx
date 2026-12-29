@@ -62,7 +62,7 @@ function ResetPasswordRequest() {
         const axiosErr =
           err as AxiosError<ResetPasswordRequestResetPasswordRequestEmailPostError>
         showToast(
-          "Something went wrong.",
+          "Couldn't send reset email",
           formatApiErrorDetail(axiosErr.response?.data?.detail),
           "error",
         )

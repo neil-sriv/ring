@@ -81,7 +81,7 @@ const AddUser = ({ isOpen, onClose }: AddUserProps) => {
     },
     onError: (error: AxiosError<CreateUserPartiesUserPostError>) => {
       showToast(
-        "Something went wrong.",
+        "Couldn't create user",
         formatApiErrorDetail(error.response?.data?.detail),
         "error",
       )
