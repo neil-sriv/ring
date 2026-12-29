@@ -16,11 +16,7 @@ from ring.parties.models.user_model import User
 from ring.tests.factories.parties.invite_factory import InviteFactory
 from ring.tests.factories.parties.user_factory import UserFactory
 from ring.tests.unit.conftest import TClientForUser
-from ring.vendor.genesis_idp import (
-    FakeIdentityClient,
-    IdentityUpsert,
-    format_created_at,
-)
+from ring.vendor.genesis_idp import FakeIdentityClient
 
 HASH = "$2b$12$" + ("a" * 53)
 
@@ -137,7 +133,7 @@ def test_register_dual_writes(
     assert fake_identity.upsert_calls[0].hashed_password != password
 
 
-def test_login_succeeds_and_dual_reads_without_serving_new_path(
+def test_login_does_not_dual_read(
     unauthenticated_client: TestClient,
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -154,51 +150,10 @@ def test_login_succeeds_and_dual_reads_without_serving_new_path(
     body = response.json()
     assert body["token_type"] == "bearer"
     assert "email" not in body
-    assert fake_identity.get_calls == [user.api_identifier]
-    assert metrics.snapshot().read_missing == 1
-
-    fake_identity.upsert_identity(
-        IdentityUpsert(
-            external_id=user.api_identifier,
-            email=user.email,
-            name=user.name,
-            hashed_password=user.hashed_password,
-            admin=user.admin,
-            created_at=format_created_at(user.created_at),
-        )
-    )
-    remote = fake_identity.get_identity(user.api_identifier)
-    assert remote is not None
-    assert remote.credential_present is True
-    assert not hasattr(remote, "hashed_password")
-    metrics.reset()
-    again = unauthenticated_client.post(
-        "/login/access-token",
-        data={"username": user.email, "password": "test-password"},
-    )
-    assert again.status_code == 200
-    assert metrics.snapshot().read_matches == 1
+    assert fake_identity.get_calls == []
 
 
-def test_login_still_works_when_dual_read_errors(
-    unauthenticated_client: TestClient,
-    db_session: Session,
-    monkeypatch: pytest.MonkeyPatch,
-    fake_identity: FakeIdentityClient,
-) -> None:
-    _enable_dual(monkeypatch, read=True)
-    fake_identity.fail_reads = True
-    user = UserFactory.create(password="test-password")
-    db_session.commit()
-    response = unauthenticated_client.post(
-        "/login/access-token",
-        data={"username": user.email, "password": "test-password"},
-    )
-    assert response.status_code == 200
-    assert metrics.snapshot().read_failures == 1
-
-
-def test_me_dual_reads(
+def test_me_does_not_dual_read(
     get_client_for_user: TClientForUser,
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -211,7 +166,8 @@ def test_me_dual_reads(
     response = client.get("/parties/me")
     assert response.status_code == 200
     assert response.json()["email"] == user.email
-    assert fake_identity.get_calls == [user.api_identifier]
+    assert "genesis_sub" not in response.json()
+    assert fake_identity.get_calls == []
 
 
 def test_update_me_dual_writes(

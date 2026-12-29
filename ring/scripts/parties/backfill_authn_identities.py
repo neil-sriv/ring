@@ -1,15 +1,11 @@
-"""Idempotent backfill: upsert every Ring user into the identity service."""
+"""Backfill genesis_sub for every Ring user by directory email."""
 
 from __future__ import annotations
 
 from loguru import logger
-from sqlalchemy import select
 
-from ring.auth.dual_sync.service import (
-    local_identity_from_user,
-    run_identity_upsert,
-)
-from ring.parties.models.user_model import User
+from ring.auth.dual_sync.shadow import ShadowError, backfill_genesis_subjects
+from ring.auth.idp_client.factory import get_directory_client
 from ring.scripts.dependencies import (
     ScriptDependencies,
     get_script_dependencies,
@@ -21,50 +17,15 @@ def run_script(
     dry_run: bool = True,
     deps: ScriptDependencies = script_depends(get_script_dependencies),
 ) -> dict[str, int | bool]:
-    """PUT every user by ``usr_`` api_identifier.
+    """Match each user by email, or create a directory subject.
 
-    Sends the stored ``hashed_password`` verbatim (never plaintext). The
-    identity service ignores ``created_at`` on later upserts.
-
-    Args:
-        dry_run: When True, log intended upserts without calling the service.
-        deps: Script dependencies with a database session.
-
-    Returns:
-        Counts of users considered, upserted, and failed.
+    Fails if any Ring user has a missing or duplicate email. Sends the
+    stored password hash, never plaintext, and never Ring's api_identifier.
     """
-    users = list(deps.db.scalars(select(User)).all())
-    logger.info(
-        "auth.dual_write backfill starting users={} dry_run={}",
-        len(users),
-        dry_run,
-    )
-    succeeded = 0
-    failed = 0
-    for user in users:
-        local = local_identity_from_user(user)
-        if dry_run:
-            logger.info(
-                "auth.dual_write backfill would upsert external_id={} "
-                "email={}",
-                local.external_id,
-                local.email,
-            )
-            succeeded += 1
-            continue
-        if run_identity_upsert(local):
-            succeeded += 1
-        else:
-            failed += 1
-    logger.info(
-        "auth.dual_write backfill done dry_run={} succeeded={} failed={}",
-        dry_run,
-        succeeded,
-        failed,
-    )
-    return {
-        "users": len(users),
-        "succeeded": succeeded,
-        "failed": failed,
-        "dry_run": int(dry_run),
-    }
+    client = get_directory_client()
+    if client is None:
+        raise ShadowError("directory client is not configured")
+    logger.info("genesis backfill starting dry_run={}", dry_run)
+    result = backfill_genesis_subjects(deps.db, client, dry_run=dry_run)
+    logger.info("genesis backfill done {}", result)
+    return result

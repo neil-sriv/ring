@@ -54,8 +54,13 @@ class RingConfig(BaseSettings):
         SPOTIFY_REDIRECT_URI (str): Registered OAuth redirect URI
         IDENTITY_SERVICE_BASE_URL (str): IdP origin; empty disables HTTP
         IDP_DIRECTORY_API_TOKEN (str): Static Bearer token for identity routes
+        GENESIS_AUTHN_TOKEN_URL (str): AuthN token endpoint for directory JWT
+        GENESIS_DIRECTORY_CLIENT_ID (str): Confidential directory client id
+        GENESIS_DIRECTORY_CLIENT_SECRET (str): Directory client secret
+        GENESIS_DIRECTORY_RESOURCE (str): Directory resource audience
+        GENESIS_DIRECTORY_SCOPE (str): Directory client-credentials scope
         AUTH_DUAL_WRITE (bool): Upsert identities on user changes
-        AUTH_DUAL_READ (bool): GET identities after login /me and log diffs
+        AUTH_DUAL_READ (bool): Unused. Ongoing dual-read is removed.
         AUTH_DUAL_SYNC_TIMEOUT_SECONDS (float): Identity-service HTTP timeout
     """
 
@@ -106,6 +111,12 @@ class RingConfig(BaseSettings):
     # Auth is Authorization: Bearer $IDP_DIRECTORY_API_TOKEN.
     IDENTITY_SERVICE_BASE_URL: str = ""
     IDP_DIRECTORY_API_TOKEN: str = ""
+    # Directory calls for backfill use client_credentials + client_secret_basic.
+    GENESIS_AUTHN_TOKEN_URL: str = ""
+    GENESIS_DIRECTORY_CLIENT_ID: str = ""
+    GENESIS_DIRECTORY_CLIENT_SECRET: str = ""
+    GENESIS_DIRECTORY_RESOURCE: str = "https://id.neilsriv.tech"
+    GENESIS_DIRECTORY_SCOPE: str = "directory:write"
     AUTH_DUAL_WRITE: bool = False
     AUTH_DUAL_READ: bool = False
     AUTH_DUAL_SYNC_TIMEOUT_SECONDS: float = 2.0

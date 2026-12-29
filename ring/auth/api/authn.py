@@ -12,10 +12,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from ring.api_identifier.util import get_model
 from ring.async_scheduler.scheduler import scheduler
-from ring.auth.dual_sync.service import (
-    schedule_identity_compare,
-    schedule_identity_upsert,
-)
+from ring.auth.dual_sync.service import schedule_identity_upsert
 from ring.auth.schemas.token import Token
 from ring.fastapp.dependencies import (
     RequestDependenciesBase,
@@ -42,7 +39,6 @@ router = APIRouter()
 
 @router.post("/login/access-token")
 def login_access_token(
-    background_tasks: BackgroundTasks,
     form_data: OAuth2PasswordRequestForm = Depends(),
     req_dep: RequestDependenciesBase = Depends(
         get_unauthenticated_request_dependencies
@@ -73,7 +69,6 @@ def login_access_token(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect username or password",
         )
-    schedule_identity_compare(background_tasks, user)
     return Token(
         access_token=create_access_token(data={"sub": user.email}),
         token_type="bearer",
