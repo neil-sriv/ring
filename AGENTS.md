@@ -23,6 +23,7 @@ Do not assume ECS, RDS, Route 53, Redis or Celery, Lambda, or Bedrock. Embedding
 The `ring` CLI comes from `uv sync --group dev --group ai`. Activate with `source .venv/bin/activate`.
 
 ```bash
+ring doctor            # local preflight; prints the exact fix command
 ring compose up        # CockroachDB, API, Nginx
 ring db upgrade        # apply migrations
 ring fe dev            # Vite at http://localhost:5173
