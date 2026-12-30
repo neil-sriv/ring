@@ -1,3 +1,5 @@
+import { AxiosError, isAxiosError } from "axios"
+
 /** Normalize FastAPI `detail` (string or validation error list) for UI display. */
 export function formatApiErrorDetail(
   detail: unknown,
@@ -21,6 +23,21 @@ export function formatApiErrorDetail(
     }
   }
   return fallback
+}
+
+/**
+ * Message for Axios failures with no HTTP response (network down, CORS,
+ * DNS, or request timeout). Returns null when the server did respond so
+ * callers can keep using API `detail` / credential fallbacks.
+ */
+export function connectionErrorMessage(err: unknown): string | null {
+  if (!isAxiosError(err) || err.response) {
+    return null
+  }
+  if (err.code === AxiosError.ECONNABORTED) {
+    return "Request timed out. Please try again."
+  }
+  return "Couldn't connect. Check your connection and try again."
 }
 
 export const emailPattern = {

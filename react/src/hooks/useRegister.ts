@@ -5,7 +5,7 @@ import { useState } from "react"
 import type { AxiosError } from "axios"
 import type { RegisterUserPartiesRegisterTokenPostError } from "../client"
 import { registerUserPartiesRegisterTokenPostMutation } from "../client/@tanstack/react-query.gen"
-import { formatApiErrorDetail } from "../util/misc"
+import { connectionErrorMessage, formatApiErrorDetail } from "../util/misc"
 
 const useRegister = () => {
   const [error, setError] = useState<string | null>(null)
@@ -18,10 +18,11 @@ const useRegister = () => {
     },
     onError: (err: AxiosError<RegisterUserPartiesRegisterTokenPostError>) => {
       setError(
-        formatApiErrorDetail(
-          err.response?.data?.detail,
-          "Registration failed. Please try again.",
-        ),
+        connectionErrorMessage(err) ??
+          formatApiErrorDetail(
+            err.response?.data?.detail,
+            "Registration failed. Please try again.",
+          ),
       )
     },
   })

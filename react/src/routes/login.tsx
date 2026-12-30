@@ -167,7 +167,11 @@ function Login() {
                 controlsId="password"
               />
             </div>
-            {error && <p className="text-xs text-destructive">{error}</p>}
+            {error && (
+              <p className="text-xs text-destructive" role="alert">
+                {error}
+              </p>
+            )}
           </div>
 
           <Button type="submit" disabled={isSaving} className="w-full">
