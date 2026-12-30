@@ -72,8 +72,8 @@ and `.env`. Migrations run *inside* the API container.
 
 ### Deploy job shape
 
-1. Resolve SHA (`workflow_run.head_sha`, or dispatch input, or `github.sha`)
-2. Fail fast if `public.ecr.aws/z2k1e8p1/ring-api:<sha>` is missing
+1. Resolve SHA (`workflow_run.head_sha` from the successful Publish run, or dispatch input, or `github.sha`)
+2. Log in to ECR Public with the same AWS creds as Publish, then fail fast if `public.ecr.aws/z2k1e8p1/ring-api:<sha>` is missing. Rate-limit / data-quota errors are reported as such, not as a missing image.
 3. Run backend tests and `check_migrations` for that SHA
 4. SSH to EC2 and run `./dev_util/deploy_host.sh --rollback-on-fail <sha>`
 
