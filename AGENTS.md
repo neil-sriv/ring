@@ -20,7 +20,7 @@ Do not assume ECS, RDS, Route 53, Redis or Celery, Lambda, or Bedrock. Embedding
 
 ## Commands
 
-The `ring` CLI comes from `uv sync --group dev --group ai`. Activate with `source .venv/bin/activate`.
+The `ring` CLI comes from `uv sync --group dev --group ai`. Activate with `source .venv/bin/activate`. Laptop first run: OrbStack, `uv python install 3.12`, `uv sync --group dev --group ai`, `ring setup requirements`, `ring doctor`, `ring compose up`, `ring db upgrade`, `ring fe dev`. Details in [README.md](README.md).
 
 ```bash
 ring doctor            # local preflight; prints the exact fix command
