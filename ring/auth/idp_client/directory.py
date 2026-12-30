@@ -36,6 +36,14 @@ def created_at_equal(
     return _as_utc(left) == _as_utc(right)
 
 
+def normalize_directory_name(name: str | None) -> str | None:
+    """Match genesis ``cleanName``: TrimSpace, and blank becomes None."""
+    if not isinstance(name, str):
+        return None
+    trimmed = name.strip()
+    return trimmed or None
+
+
 def _as_utc(value: datetime | str | int | float) -> datetime:
     if isinstance(value, (int, float)):
         return datetime.fromtimestamp(value, UTC).replace(microsecond=0)
