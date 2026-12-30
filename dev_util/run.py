@@ -14,7 +14,7 @@ def run(ctx: click.Context) -> None:
     pass
 
 
-@compose_exec("script", run, "api")
+@compose_exec("script", run, "api", directory="")
 @click.option("--script", type=str, required=True)
 def run_script(
     ctx: click.Context,
@@ -31,7 +31,7 @@ def run_script(
     return script_cmd
 
 
-@compose_exec("shell", run, "api")
+@compose_exec("shell", run, "api", directory="")
 def run_shell(
     ctx: click.Context,
     *args: list[Any],

@@ -15,6 +15,7 @@ import click
 from loguru import logger
 
 from ring.fastapp.init_app_modules import init_offline_modules
+from ring.scripts.script_path import resolve_script_file
 
 
 @contextmanager
@@ -44,7 +45,7 @@ def script():
 
 
 @script.command()
-@click.argument("script", type=click.Path(exists=True, path_type=pathlib.Path))
+@click.argument("script", type=click.Path(path_type=pathlib.Path))
 @click.option("--json-args", type=str, default="{}")
 def run_script(script: pathlib.Path, json_args: str):
     """Run a Ring script with optional JSON arguments.
@@ -56,6 +57,10 @@ def run_script(script: pathlib.Path, json_args: str):
     Raises:
         click.ClickException: If the script file is invalid or cannot be loaded
     """
+    try:
+        script = resolve_script_file(script)
+    except FileNotFoundError as exc:
+        raise click.ClickException(f"Script not found. Tried: {exc}") from exc
     with script_context():
         file_name = script.name
         spec = importlib.util.spec_from_file_location(file_name, script)
