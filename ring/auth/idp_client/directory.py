@@ -66,7 +66,7 @@ def require_hash(hashed_password: str) -> str:
 @dataclass(frozen=True)
 class DirectoryClientConfig:
     base_url: str
-    timeout_seconds: float = 2.0
+    timeout_seconds: float = 10.0
     write_retries: int = 3
 
     @property

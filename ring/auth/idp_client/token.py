@@ -33,7 +33,7 @@ class DirectoryTokenConfig:
     client_secret: str
     resource: str
     scope: str
-    timeout_seconds: float = 2.0
+    timeout_seconds: float = 10.0
 
     @property
     def configured(self) -> bool:
