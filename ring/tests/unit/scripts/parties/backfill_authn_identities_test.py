@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from loguru import logger
 
 from ring.auth.dual_sync.shadow import ShadowError, require_unique_emails
 from ring.auth.idp_client.directory import (
+    DirectoryClientError,
     FakeDirectoryClient,
+    Subject,
     format_created_at,
 )
 from ring.auth.idp_client.factory import set_directory_client_override
@@ -99,3 +102,91 @@ class TestBackfillGenesisSubjects(ScriptTestBase):
         second.id = 2
         with pytest.raises(ShadowError, match="duplicate"):
             require_unique_emails([first, second])
+
+    def test_invalid_email_is_skipped_in_dry_run_and_write(
+        self, script_deps: ScriptDependencies
+    ) -> None:
+        valid = UserFactory.create()
+        invalid = UserFactory.create()
+        invalid.email = "string"
+        rejected = UserFactory.create()
+        rejected.email = "reject@example.com"
+        script_deps.db.commit()
+
+        class RejectingDirectory(FakeDirectoryClient):
+            def get_by_email(self, email: str) -> Subject | None:
+                if email == "reject@example.com":
+                    raise DirectoryClientError(
+                        "http 400 calling GET /api/v1/identities"
+                        "?email=reject@example.com error=invalid_request",
+                        status_code=400,
+                        path="/api/v1/identities?email=reject@example.com",
+                        error="invalid_request",
+                        error_description="email is invalid",
+                    )
+                return super().get_by_email(email)
+
+        directory = RejectingDirectory()
+        set_directory_client_override(directory)
+
+        captured: list[str] = []
+        handler_id = logger.add(lambda message: captured.append(str(message)))
+        try:
+            dry = self.run(run_script, dry_run=True, deps=script_deps)
+        finally:
+            logger.remove(handler_id)
+        skip_logs = "\n".join(captured)
+        assert f"user_id={invalid.id}" in skip_logs
+        assert "email=string" in skip_logs
+        assert f"user_id={rejected.id}" in skip_logs
+        assert "email=reject@example.com" in skip_logs
+        assert "token" not in skip_logs.lower()
+        assert "secret" not in skip_logs.lower()
+        script_deps.db.refresh(valid)
+        script_deps.db.refresh(invalid)
+        script_deps.db.refresh(rejected)
+        assert dry["created"] == 1
+        assert dry["matched"] == 0
+        assert valid.genesis_sub is None
+        assert invalid.genesis_sub is None
+        assert rejected.genesis_sub is None
+        skipped = {
+            row["email"]: row["reason"] for row in dry["skipped_invalid"]
+        }
+        assert skipped["string"] == "invalid_email"
+        assert skipped["reject@example.com"] == "email is invalid"
+        assert directory.create_calls == []
+
+        written = self.run(run_script, dry_run=False, deps=script_deps)
+        script_deps.db.refresh(valid)
+        script_deps.db.refresh(invalid)
+        script_deps.db.refresh(rejected)
+        assert written["created"] == 1
+        assert valid.genesis_sub is not None
+        assert invalid.genesis_sub is None
+        assert rejected.genesis_sub is None
+        written_skipped = {
+            row["email"]: row["reason"] for row in written["skipped_invalid"]
+        }
+        assert written_skipped["string"] == "invalid_email"
+        assert written_skipped["reject@example.com"] == "email is invalid"
+        assert [call.email for call in directory.create_calls] == [valid.email]
+
+    def test_non_invalid_email_directory_error_aborts(
+        self, script_deps: ScriptDependencies
+    ) -> None:
+        UserFactory.create()
+        script_deps.db.commit()
+
+        class UnauthorizedDirectory(FakeDirectoryClient):
+            def get_by_email(self, email: str) -> Subject | None:
+                raise DirectoryClientError(
+                    "http 401 calling GET /api/v1/identities error=unauthorized",
+                    status_code=401,
+                    path="/api/v1/identities",
+                    error="unauthorized",
+                )
+
+        set_directory_client_override(UnauthorizedDirectory())
+        with pytest.raises(DirectoryClientError, match="unauthorized"):
+            self.run(run_script, dry_run=True, deps=script_deps)
