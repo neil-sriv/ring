@@ -116,7 +116,7 @@ class RingConfig(BaseSettings):
     GENESIS_DIRECTORY_SCOPE: str = "directory:write"
     AUTH_DUAL_WRITE: bool = False
     AUTH_DUAL_READ: bool = False
-    AUTH_DUAL_SYNC_TIMEOUT_SECONDS: float = 2.0
+    AUTH_DUAL_SYNC_TIMEOUT_SECONDS: float = 10.0
 
 
 @lru_cache
