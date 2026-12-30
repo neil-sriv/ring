@@ -16,7 +16,7 @@ from ring.scripts.dependencies import (
 def run_script(
     dry_run: bool = True,
     deps: ScriptDependencies = script_depends(get_script_dependencies),
-) -> dict[str, int | bool]:
+) -> dict[str, object]:
     """Match each user by email, or create a directory subject.
 
     Fails if any Ring user has a missing or duplicate email. Sends the

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from ring.auth.idp_client.directory import (
     DirectoryClient,
+    DirectoryClientError,
     Subject,
     SubjectCreate,
     created_at_equal,
@@ -83,6 +84,32 @@ def require_unique_emails(users: list[User]) -> None:
         )
 
 
+def email_looks_valid(email: str) -> bool:
+    """Match the directory contract: one @, dotted domain, max 320."""
+    text = email.strip()
+    if not (1 <= len(text) <= 320) or text.count("@") != 1:
+        return False
+    local, _, domain = text.partition("@")
+    return bool(local) and "." in domain
+
+
+def invalid_email_skip_reason(
+    email: str, exc: DirectoryClientError | None = None
+) -> str | None:
+    """Return a skip reason for a locally invalid email or directory 400."""
+    if not email_looks_valid(email):
+        return "invalid_email"
+    if exc is None:
+        return None
+    if exc.status_code != 400 or exc.error != "invalid_request":
+        return None
+    description = (exc.error_description or "").lower()
+    path = exc.path or ""
+    if "email" in description or path.startswith("/api/v1/identities"):
+        return exc.error_description or "invalid_request"
+    return None
+
+
 def diff_subject(local: LocalSubject, remote: Subject | None) -> list[str]:
     if remote is None:
         return ["missing"]
@@ -103,48 +130,84 @@ def backfill_genesis_subjects(
     client: DirectoryClient,
     *,
     dry_run: bool = True,
-) -> dict[str, int | bool]:
+) -> dict[str, object]:
     users = list(db.scalars(select(User)).all())
     require_unique_emails(users)
     matched = 0
     created = 0
     skipped = 0
+    skipped_invalid: list[dict[str, object]] = []
     for user in users:
         if user.genesis_sub:
             skipped += 1
             continue
-        remote = client.get_by_email(user.email)
-        if remote is not None:
-            logger.info(
-                "genesis backfill match email={} genesis_sub={}",
+        local_reason = invalid_email_skip_reason(user.email)
+        if local_reason is not None:
+            logger.warning(
+                "genesis backfill skip user_id={} email={} reason={}",
+                user.id,
                 user.email,
-                remote.id,
+                local_reason,
             )
-            if not dry_run:
-                user.genesis_sub = remote.id
-                db.commit()
-            matched += 1
+            skipped_invalid.append(
+                {
+                    "id": user.id,
+                    "email": user.email,
+                    "reason": local_reason,
+                }
+            )
             continue
-        local = local_subject_from_user(user)
-        payload = SubjectCreate(
-            email=user.email,
-            name=local.name,
-            hashed_password=user.hashed_password,
-            created_at=format_created_at(user.created_at),
-        )
-        logger.info("genesis backfill create email={}", user.email)
-        if dry_run:
+        try:
+            remote = client.get_by_email(user.email)
+            if remote is not None:
+                logger.info(
+                    "genesis backfill match email={} genesis_sub={}",
+                    user.email,
+                    remote.id,
+                )
+                if not dry_run:
+                    user.genesis_sub = remote.id
+                    db.commit()
+                matched += 1
+                continue
+            local = local_subject_from_user(user)
+            payload = SubjectCreate(
+                email=user.email,
+                name=local.name,
+                hashed_password=user.hashed_password,
+                created_at=format_created_at(user.created_at),
+            )
+            logger.info("genesis backfill create email={}", user.email)
+            if dry_run:
+                created += 1
+                continue
+            subject = client.create_subject(payload)
+            user.genesis_sub = subject.id
+            db.commit()
             created += 1
-            continue
-        subject = client.create_subject(payload)
-        user.genesis_sub = subject.id
-        db.commit()
-        created += 1
+        except DirectoryClientError as exc:
+            reason = invalid_email_skip_reason(user.email, exc)
+            if reason is None:
+                raise
+            logger.warning(
+                "genesis backfill skip user_id={} email={} reason={}",
+                user.id,
+                user.email,
+                reason,
+            )
+            skipped_invalid.append(
+                {
+                    "id": user.id,
+                    "email": user.email,
+                    "reason": reason,
+                }
+            )
     return {
         "users": len(users),
         "matched": matched,
         "created": created,
         "skipped": skipped,
+        "skipped_invalid": skipped_invalid,
         "dry_run": int(dry_run),
     }
 
