@@ -27,6 +27,7 @@ concurrency:
 
 env:
   ECR_IMAGE: public.ecr.aws/z2k1e8p1/ring-api
+  AWS_REGION: us-east-1
 
 jobs:
   resolve:
@@ -62,13 +63,46 @@ jobs:
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "Deploy target ${sha}"
 
+      # Same AWS publish creds as publish_api.yml. Unauthenticated inspect
+      # from GitHub-hosted runners hits ECR Public's shared-IP data quota
+      # (`toomanyrequests: Data limit exceeded`) and used to be reported as
+      # a missing image. Auto-deploy already has the Publish SHA as the tag;
+      # this step only confirms it after login.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR Public
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          registry-type: public
+
       - name: Require published image
+        env:
+          TARGET_SHA: ${{ steps.sha.outputs.sha }}
         run: |
-          sha="${{ steps.sha.outputs.sha }}"
-          if ! docker manifest inspect "${{ env.ECR_IMAGE }}:${sha}" >/dev/null; then
-            echo "No ${{ env.ECR_IMAGE }}:${sha}. Wait for Publish ring-api, or pass a SHA that job tagged." >&2
-            exit 1
+          image="${ECR_IMAGE}:${TARGET_SHA}"
+          err_file="$(mktemp)"
+          if docker manifest inspect "$image" >/dev/null 2>"$err_file"; then
+            echo "Found ${image}"
+            rm -f "$err_file"
+            exit 0
           fi
+          err="$(cat "$err_file")"
+          rm -f "$err_file"
+          echo "$err" >&2
+          lower="$(printf '%s' "$err" | tr '[:upper:]' '[:lower:]')"
+          if [[ "$lower" == *toomanyrequests* || "$lower" == *'data limit exceeded'* || "$lower" == *'rate exceeded'* || "$lower" == *'too many requests'* ]]; then
+            echo "ECR Public rate-limited the inspect of ${image}; this is not proof the image is missing. Confirm the tag on the Publish ring-api run and retry." >&2
+          elif [[ "$lower" == *'manifest unknown'* || "$lower" == *'not found'* || "$lower" == *'no such manifest'* || "$lower" == *'name unknown'* ]]; then
+            echo "No ${image}. Wait for Publish ring-api, or pass a SHA that job tagged." >&2
+          else
+            echo "Could not inspect ${image}. Registry error above is not necessarily a missing image." >&2
+          fi
+          exit 1
 
   test:
     name: Backend tests
