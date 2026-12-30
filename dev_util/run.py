@@ -22,6 +22,9 @@ def run_script(
     *args: list[Any],
     **kwargs: dict[Any, Any],
 ) -> list[str]:
+    from dev_util.doctor import SCRIPT_PREFLIGHT, require_preflight
+
+    require_preflight(SCRIPT_PREFLIGHT)
     script_cmd = [
         "python",
         "ring/scripts/script_runner.py",

@@ -180,6 +180,9 @@ def compose_up(
     *args: list[Any],
     **kwargs: dict[Any, Any],
 ) -> list[str]:
+    from dev_util.doctor import COMPOSE_PREFLIGHT, require_preflight
+
+    require_preflight(COMPOSE_PREFLIGHT)
     return [
         "up",
         "--build",

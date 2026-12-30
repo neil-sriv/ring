@@ -113,6 +113,9 @@ def deploy_prod(
     ring-api publishes via CI on push to dev and deploys via Deploy ring-api.
     Frontend prod is Cloudflare (no image). Only ring-llm uses laptop builds.
     """
+    from dev_util.doctor import DEPLOY_PREFLIGHT, require_preflight
+
+    require_preflight(DEPLOY_PREFLIGHT)
     images = list(image) or list(MANUAL_DEPLOY_IMAGES)
     # Kept usable on purpose: if CI or ECR is down, a laptop build is the
     # only way to ship. Confirm rather than block.
@@ -323,6 +326,9 @@ def deploy_host(
     **kwargs: dict[Any, Any],
 ) -> None:
     """Roll out a SHA-tagged API image on the current host (EC2)."""
+    from dev_util.doctor import DEPLOY_PREFLIGHT, require_preflight
+
+    require_preflight(DEPLOY_PREFLIGHT)
     cmd = ["bash", str(DEPLOY_HOST_SCRIPT)]
     if skip_git:
         cmd.append("--skip-git")
