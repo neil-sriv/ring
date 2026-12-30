@@ -17,6 +17,8 @@ from dataclasses import dataclass
 
 import jwt
 
+# Cloudflare blocks Python-urllib's default User-Agent (403, error 1010).
+USER_AGENT = "ring-directory/1.0"
 _REFRESH_BEFORE_SECONDS = 30
 
 
@@ -84,6 +86,7 @@ class DirectoryTokenSource:
                 ),
                 "Content-Type": "application/x-www-form-urlencoded",
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             },
             method="POST",
         )

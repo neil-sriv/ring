@@ -9,14 +9,22 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 from ring.auth.idp_client.token import (
+    USER_AGENT,
     DirectoryTokenConfig,
     DirectoryTokenSource,
 )
 
 
+def assert_ring_user_agent(user_agent: str) -> None:
+    assert user_agent
+    assert "Python-urllib" not in user_agent
+    assert user_agent == USER_AGENT
+
+
 class _TokenHandler(BaseHTTPRequestHandler):
     last_form: dict[str, str] = {}
     last_authorization: str = ""
+    last_user_agent: str = ""
 
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
@@ -28,6 +36,7 @@ class _TokenHandler(BaseHTTPRequestHandler):
         _TokenHandler.last_authorization = self.headers.get(
             "Authorization", ""
         )
+        _TokenHandler.last_user_agent = self.headers.get("User-Agent", "")
         body = json.dumps(
             {
                 "access_token": "directory-access-token",
@@ -80,5 +89,26 @@ def test_token_request_uses_client_secret_basic_and_directory_resource() -> (
         assert scheme == "Basic"
         decoded = base64.b64decode(encoded).decode()
         assert decoded == "ring-directory:directory-secret"
+    finally:
+        server.shutdown()
+
+
+def test_token_request_user_agent_is_not_missing_or_urllib_default() -> None:
+    server = HTTPServer(("127.0.0.1", 0), _TokenHandler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        host, port = server.server_address[:2]
+        source = DirectoryTokenSource(
+            DirectoryTokenConfig(
+                token_url=f"http://{host}:{port}/oauth/token",
+                client_id="ring-directory",
+                client_secret="directory-secret",
+                resource="https://id.neilsriv.tech",
+                scope="directory:write",
+            )
+        )
+        source.access_token()
+        assert_ring_user_agent(_TokenHandler.last_user_agent)
     finally:
         server.shutdown()
