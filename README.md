@@ -75,6 +75,24 @@ echo "LLM_SERVICE_API_KEY=$(openssl rand -hex 32)" >> .env
 echo "VAPID_PRIVATE_KEY=$(openssl rand -hex 32)" >> .env
 ```
 
+### Genesis directory (optional)
+
+Ring uses **one** Genesis directory client: `client_secret_basic`.
+Do not register `private_key_jwt` and then a client secret — that is two
+setups, and Ring never sends a JWT private key.
+
+Leave these unset for a local letter loop. If dual-write is on, set the
+**names** (never paste values into chat or docs):
+
+- `IDENTITY_SERVICE_BASE_URL`
+- `GENESIS_AUTHN_TOKEN_URL`
+- `GENESIS_DIRECTORY_CLIENT_ID`
+- `GENESIS_DIRECTORY_CLIENT_SECRET`
+- `GENESIS_DIRECTORY_RESOURCE` (defaults in config)
+- `GENESIS_DIRECTORY_SCOPE` (defaults in config)
+
+See `.env.cloud.example` for the same names.
+
 Now you should be able to get FastAPI going:
 
 ```bash
