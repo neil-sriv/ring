@@ -215,9 +215,13 @@ ring fe regen       # Regenerate API client
 Utility commands:
 
 ```bash
-ring run script     # Run a script
-ring run shell      # Start a shell
+ring run script --script ring/scripts/parties/backfill_authn_identities.py
+ring run shell
 ```
+
+Script paths are repo-relative (`ring/scripts/...`) and work locally and
+with `--profile prod`. Do not pass `--directory .` unless you mean to
+override the working directory.
 
 ## Deployment
 

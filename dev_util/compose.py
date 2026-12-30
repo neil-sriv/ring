@@ -86,6 +86,18 @@ def compose_run(
     return decorator
 
 
+def compose_workdir_args(directory: str | None) -> list[str]:
+    """Compose `-w` args. None inherits the image WORKDIR.
+
+    An empty string pins `/src` (the repo root inside the API image) so
+    repo-relative paths like `ring/scripts/...` work in local and prod.
+    """
+    if directory is None:
+        return []
+    working_dir = f"/src/{directory}" if directory else "/src"
+    return ["-w", working_dir]
+
+
 def compose_exec(
     name: str,
     group: click.Group = compose,
@@ -134,14 +146,7 @@ def compose_exec(
             if opts is None:
                 opts = []
             cmd_string = f(ctx, *args, **kwargs)
-
-            # Handle working directory - if directory is explicitly None, don't set working dir
-            if directory is None:
-                working_dir_args = []
-            else:
-                working_dir = f"/src/{directory}" if directory else "/src"
-                working_dir_args = ["-w", working_dir]
-
+            working_dir_args = compose_workdir_args(directory)
             return [cmd] + working_dir_args + opts + [service] + cmd_string
 
         return inner
