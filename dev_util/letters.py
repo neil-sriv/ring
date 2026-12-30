@@ -14,7 +14,7 @@ def letters(ctx: click.Context) -> None:
     """Ops commands for cyclic letters."""
 
 
-@compose_exec("create-next", letters, "api")
+@compose_exec("create-next", letters, "api", directory="")
 def create_next(
     ctx: click.Context,
     *args: list[Any],
