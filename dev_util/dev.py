@@ -145,6 +145,7 @@ from .docker import *  # noqa
 from .run import *  # noqa
 from .frontend import *  # noqa
 from .setup import *  # noqa
+from .doctor import *  # noqa
 from .test import *  # noqa
 from .check import *  # noqa
 from .cloud import *  # noqa

@@ -23,7 +23,13 @@ There is a `pyproject.toml` file that will install local `ring` commands and req
 
 ```bash
 uv sync --group dev --group ai
+source .venv/bin/activate
+ring doctor
 ```
+
+`ring doctor` checks Docker/OrbStack, uv, Python, the `dev` and `ai`
+dependency groups, env **names** (never values), `ring-network`, and TLS
+files. Each failure prints the exact fix command.
 
 ### `env` set up
 
@@ -151,6 +157,15 @@ ring cloud prod-db status
 ring cloud prod-db enable --staging --yes
 ring cloud prod-db disable
 ring cloud prod-db health
+```
+
+#### `ring doctor`
+
+Machine preflight. Failures print the exact command to run. Never prints
+`.env` values.
+
+```bash
+ring doctor
 ```
 
 #### `ring compose`
