@@ -4,83 +4,40 @@ This is a clone of LetterLoop as a fun side project.
 
 ## Set up
 
-### Requirements
-
-- Orbstack or Docker Installed
-- node v18 or greater
-- pnpm
-
-### First Time Dev Setup
-
-#### uv
+Laptop: OrbStack (or Docker), Node 18+, pnpm.
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 uv python install 3.12
-```
-
-There is a `pyproject.toml` file that will install local `ring` commands and requirements.
-
-```bash
 uv sync --group dev --group ai
 source .venv/bin/activate
-ring doctor
-```
-
-`ring doctor` checks Docker/OrbStack, uv, Python, the `dev` and `ai`
-dependency groups, env **names** (never values), `ring-network`, and TLS
-files. Each failure prints the exact fix command.
-
-### `env` set up
-
-There are a few setup steps to get the project running locally. Make sure you are in a virtual environment:
-
-```bash
-source .venv/bin/activate
-```
-
-Then:
-
-```bash
-ring setup requirements
-```
-
-That installs the `dev` and `ai` groups, frontend deps, creates
-`ring-network` if it is missing, and writes `localhost.crt` /
-`localhost.key` if they are missing (`chmod 600 certs/node.key` when
-that file exists). Re-run is safe. To regenerate certs, delete them and
-run `ring setup local-ssl`.
-
-Add a `.env` file with the following:
-
-```bash
-ENVIRONMENT=local
-API_PORT=8001
-SQLALCHEMY_DATABASE_URI=postgresql://ring-postgres:ring-postgres@db:5432/ring
-COCKROACH_DATABASE_URI=cockroachdb://ringcockroach:ringcockroach@cockroach:26257/ring?sslmode=require
-JWT_SIGNING_ALGORITHM=HS256
-VITE_API_URL=https://localhost
-BACKEND_CORS_ORIGINS="https://localhost:5173 http://localhost:5173"
-SW_DEV=true
-VITE_MAINTENANCE_MODE=false
-```
-
-We'll need to generate `JWT_SIGNING_KEY`, `LLM_SERVICE_API_KEY`, and `VAPID_PRIVATE_KEY` using `openssl`:
-
-```bash
+cp .env.cloud.example .env
 echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)" >> .env
 echo "LLM_SERVICE_API_KEY=$(openssl rand -hex 32)" >> .env
 echo "VAPID_PRIVATE_KEY=$(openssl rand -hex 32)" >> .env
+ring setup requirements
+ring doctor
+ring compose up
+ring db upgrade
+ring fe dev
 ```
 
-### Genesis directory (optional)
+`ring setup requirements` installs the `dev` and `ai` groups, frontend
+deps, and hooks (skips `pre-commit install` when `core.hooksPath` is
+set), creates `ring-network` if it is missing, and writes `localhost.crt`
+/ `localhost.key` if they are missing (`chmod 600 certs/node.key` when
+that file exists). Re-run is safe. To regenerate certs, delete them and
+run `ring setup local-ssl`.
 
-Ring uses **one** Genesis directory client: `client_secret_basic`.
-Do not register `private_key_jwt` and then a client secret — that is two
-setups, and Ring never sends a JWT private key.
+`ring doctor` checks Docker, env **names** (never values), `ring-network`,
+and TLS, and prints the exact fix command. Run it after `.env` and before
+`ring compose up`. `ring compose up` fails fast if Docker or
+`ring-network` is missing.
 
-Leave these unset for a local letter loop. If dual-write is on, set the
-**names** (never paste values into chat or docs):
+Leave Genesis directory vars unset for a local letter loop. If
+`AUTH_DUAL_WRITE` is on, use **one** Genesis directory client:
+`client_secret_basic` (not `private_key_jwt`). Set these **names**
+(never paste values into chat or docs):
 
 - `IDENTITY_SERVICE_BASE_URL`
 - `GENESIS_AUTHN_TOKEN_URL`
@@ -91,30 +48,11 @@ Leave these unset for a local letter loop. If dual-write is on, set the
 
 See `.env.cloud.example` for the same names.
 
-Now you should be able to get FastAPI going:
+App: http://localhost:5173 · API docs: https://localhost/api/v1/docs
 
-```bash
-ring compose up
-ring compose ps  # to verify everything is running
-```
-
-You can visit `https://localhost/api/v1/docs` to get to the swagger documentation!
-
-### Frontend Setup
-
-Install frontend dependencies:
-
-```bash
-ring fe install
-```
-
-### Backend Setup
-
-Initialize the database (tables will be empty):
-
-```bash
-ring db upgrade
-```
+Cloud agent VMs skip this list. Use
+`bash .cursor/cloud-start.sh --bootstrap-only` (see
+[`.cursor/skills/ring-cloud-dev/SKILL.md`](.cursor/skills/ring-cloud-dev/SKILL.md)).
 
 ## Development
 
