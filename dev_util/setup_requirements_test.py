@@ -3,10 +3,18 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from dev_util.setup import core_hooks_path_is_set, requirements_commands
+import pytest
+
+from dev_util.dev import dev
+from dev_util.setup import (
+    core_hooks_path_is_set,
+    machine_setup_commands,
+    requirements_commands,
+)
 
 
 def test_requirements_install_dependencies_when_hooks_are_skipped() -> None:
+    assert dev.name == "dev"
     commands = requirements_commands(install_hooks=False)
     assert commands[0] == ["uv", "sync", "--group", "dev", "--group", "ai"]
     assert ["pre-commit", "install"] not in commands
@@ -46,3 +54,39 @@ def test_core_hooks_path_is_set_does_not_unset_git_config(
         text=True,
     )
     assert remaining.stdout.strip() == hooks_path
+
+
+def test_machine_setup_skips_network_and_ssl_when_present() -> None:
+    assert (
+        machine_setup_commands(
+            network_exists=True,
+            ssl_needed=False,
+            chmod_node_key=False,
+        )
+        == []
+    )
+
+
+def test_machine_setup_creates_network_and_certs_when_missing() -> None:
+    commands = machine_setup_commands(
+        network_exists=False,
+        ssl_needed=True,
+        chmod_node_key=True,
+    )
+    assert commands[0] == ["docker", "network", "create", "ring-network"]
+    assert ["bash", "dev_util/ssl.sh"] in commands
+    assert ["chmod", "600", "certs/node.key"] in commands
+
+
+def test_machine_setup_honors_ring_docker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("RING_DOCKER", "sudo docker")
+    commands = machine_setup_commands(
+        network_exists=False,
+        ssl_needed=False,
+        chmod_node_key=False,
+    )
+    assert commands == [
+        ["sudo", "docker", "network", "create", "ring-network"]
+    ]

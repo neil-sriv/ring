@@ -24,6 +24,7 @@ The `ring` CLI comes from `uv sync --group dev --group ai`. Activate with `sourc
 
 ```bash
 ring doctor            # local preflight; prints the exact fix command
+ring setup requirements  # uv groups, hooks, fe, ring-network, local certs
 ring compose up        # CockroachDB, API, Nginx
 ring db upgrade        # apply migrations
 ring fe dev            # Vite at http://localhost:5173
