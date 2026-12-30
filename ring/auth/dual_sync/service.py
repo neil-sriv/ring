@@ -22,6 +22,7 @@ from ring.auth.idp_client.directory import (
     SubjectCreate,
     SubjectPut,
     format_created_at,
+    normalize_directory_name,
 )
 from ring.auth.idp_client.factory import (
     get_directory_client,
@@ -65,14 +66,11 @@ class LocalIdentity:
 
 def local_identity_from_user(user: User) -> LocalIdentity:
     """Copy the fields the identity service stores. Uses ``usr_`` id."""
-    name = user.name
-    if isinstance(name, str) and not name.strip():
-        name = None
     return LocalIdentity(
         user_id=user.id,
         external_id=user.api_identifier,
         email=user.email,
-        name=name,
+        name=normalize_directory_name(user.name),
         hashed_password=user.hashed_password,
         admin=bool(user.admin),
         created_at=user.created_at,
@@ -95,7 +93,9 @@ def diff_identity(
         diffs.append("external_id")
     if local.email.lower() != remote.email.lower():
         diffs.append("email")
-    if (local.name or None) != (remote.name or None):
+    if normalize_directory_name(local.name) != normalize_directory_name(
+        remote.name
+    ):
         diffs.append("name")
     if local.admin != remote.admin:
         diffs.append("admin")
@@ -185,7 +185,7 @@ def _put_subject(
         genesis_sub,
         SubjectPut(
             email=local.email,
-            name=local.name,
+            name=normalize_directory_name(local.name),
             hashed_password=local.hashed_password,
         ),
     )
@@ -199,7 +199,7 @@ def _link_or_create(client: DirectoryClient, local: LocalIdentity) -> str:
         created = client.create_subject(
             SubjectCreate(
                 email=local.email,
-                name=local.name,
+                name=normalize_directory_name(local.name),
                 hashed_password=local.hashed_password,
                 created_at=format_created_at(local.created_at),
             )

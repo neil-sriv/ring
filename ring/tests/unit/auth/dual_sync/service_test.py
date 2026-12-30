@@ -8,14 +8,19 @@ from ring.auth.dual_sync.metrics import metrics
 from ring.auth.dual_sync.service import (
     LocalIdentity,
     diff_identity,
+    local_identity_from_user,
     run_identity_compare,
     run_identity_upsert,
 )
-from ring.auth.idp_client.directory import FakeDirectoryClient
+from ring.auth.idp_client.directory import (
+    FakeDirectoryClient,
+    normalize_directory_name,
+)
 from ring.auth.idp_client.factory import (
     set_directory_client_override,
     set_identity_client_override,
 )
+from ring.tests.factories.parties.user_factory import UserFactory
 from ring.vendor.genesis_idp import (
     FakeIdentityClient,
     Identity,
@@ -92,6 +97,52 @@ def test_diff_identity_missing_and_fields() -> None:
         "created_at",
         "credential_present",
     ]
+
+
+def test_normalize_directory_name_trims_and_blanks() -> None:
+    assert normalize_directory_name("Smit ") == "Smit"
+    assert normalize_directory_name(" satva ") == "satva"
+    assert normalize_directory_name("   ") is None
+    assert normalize_directory_name("") is None
+    assert normalize_directory_name(None) is None
+
+
+def test_local_identity_from_user_trims_name() -> None:
+    user = UserFactory.build(name="Smit ")
+    assert local_identity_from_user(user).name == "Smit"
+    blank = UserFactory.build(name="   ")
+    assert local_identity_from_user(blank).name is None
+
+
+def test_diff_identity_trims_names() -> None:
+    local = _local(name="Smit ")
+    assert diff_identity(local, _remote(name="Smit")) == []
+    assert diff_identity(_local(name="   "), _remote(name=None)) == []
+    assert diff_identity(local, _remote(name="Other")) == ["name"]
+
+
+def test_upsert_sends_trimmed_name() -> None:
+    created = FakeDirectoryClient()
+    set_directory_client_override(created)
+    assert run_identity_upsert(_local(name="Smit ")) is True
+    assert created.create_calls[0].name == "Smit"
+
+    linked = FakeDirectoryClient()
+    set_directory_client_override(linked)
+    linked.seed(
+        subject_id="usr_linked0001",
+        email="a@example.com",
+        name="Smit",
+        hashed_password=HASH,
+        created_at=CREATED_Z,
+    )
+    assert (
+        run_identity_upsert(
+            _local(name="satva ", genesis_sub="usr_linked0001")
+        )
+        is True
+    )
+    assert linked.put_calls[0][1].name == "satva"
 
 
 def test_diff_does_not_include_id_or_updated_at() -> None:

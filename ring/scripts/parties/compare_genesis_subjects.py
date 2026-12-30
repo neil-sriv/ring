@@ -15,7 +15,7 @@ from ring.scripts.dependencies import (
 
 def run_script(
     deps: ScriptDependencies = script_depends(get_script_dependencies),
-) -> dict[str, int]:
+) -> dict[str, object]:
     """GET every genesis_sub and diff email, name, created time, credential.
 
     This is a one-time check after backfill. It is not a login dual-read.

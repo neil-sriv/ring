@@ -20,6 +20,7 @@ from ring.auth.idp_client.directory import (
     SubjectCreate,
     created_at_equal,
     format_created_at,
+    normalize_directory_name,
 )
 from ring.parties.models.user_model import User
 
@@ -29,6 +30,7 @@ _COMPARE_FIELDS = (
     "created_at",
     "credential_present",
 )
+_PREEXISTING_OK_FIELDS = frozenset({"name", "created_at"})
 
 
 class ShadowError(Exception):
@@ -49,12 +51,9 @@ class LocalSubject:
 
 
 def local_subject_from_user(user: User) -> LocalSubject:
-    name = user.name
-    if isinstance(name, str) and not name.strip():
-        name = None
     return LocalSubject(
         email=user.email,
-        name=name,
+        name=normalize_directory_name(user.name),
         hashed_password=user.hashed_password,
         created_at=user.created_at,
         genesis_sub=user.genesis_sub,
@@ -116,13 +115,30 @@ def diff_subject(local: LocalSubject, remote: Subject | None) -> list[str]:
     diffs: list[str] = []
     if local.email.lower() != remote.email.lower():
         diffs.append("email")
-    if (local.name or None) != (remote.name or None):
+    if normalize_directory_name(local.name) != normalize_directory_name(
+        remote.name
+    ):
         diffs.append("name")
     if not created_at_equal(local.created_at, remote.created_at):
         diffs.append("created_at")
     if local.credential_present != remote.credential_present:
         diffs.append("credential_present")
     return diffs
+
+
+def subject_existed_before_ring_link(
+    local: LocalSubject, remote: Subject | None
+) -> bool:
+    """True when genesis kept a created_at Ring did not mint.
+
+    Ring's POST copies the Ring user's created_at onto a new subject, and
+    PUT never rewrites created_at. A later GET whose created_at differs
+    from the Ring user is therefore a subject that already existed when
+    Ring linked it.
+    """
+    if remote is None:
+        return False
+    return not created_at_equal(local.created_at, remote.created_at)
 
 
 def backfill_genesis_subjects(
@@ -215,7 +231,7 @@ def backfill_genesis_subjects(
 def compare_genesis_subjects(
     db: Session,
     client: DirectoryClient,
-) -> dict[str, int]:
+) -> dict[str, object]:
     users = list(db.scalars(select(User)).all())
     require_unique_emails(users)
     missing_sub = [user.id for user in users if not user.genesis_sub]
@@ -226,20 +242,40 @@ def compare_genesis_subjects(
         )
     matched = 0
     drifted = 0
+    preexisting_differences: list[dict[str, object]] = []
     for user in users:
         local = local_subject_from_user(user)
         remote = client.get_subject(user.genesis_sub or "")
         diffs = diff_subject(local, remote)
-        if diffs:
-            drifted += 1
-            logger.warning(
-                "genesis compare mismatch email={} genesis_sub={} fields={}",
+        if not diffs:
+            matched += 1
+            continue
+        hard = [
+            field for field in diffs if field not in _PREEXISTING_OK_FIELDS
+        ]
+        if subject_existed_before_ring_link(local, remote) and not hard:
+            preexisting_differences.append(
+                {
+                    "email": user.email,
+                    "genesis_sub": user.genesis_sub,
+                    "fields": diffs,
+                }
+            )
+            logger.info(
+                "genesis compare preexisting email={} genesis_sub={} "
+                "fields={}",
                 user.email,
                 user.genesis_sub,
                 ",".join(diffs),
             )
-        else:
-            matched += 1
+            continue
+        drifted += 1
+        logger.warning(
+            "genesis compare mismatch email={} genesis_sub={} fields={}",
+            user.email,
+            user.genesis_sub,
+            ",".join(diffs),
+        )
     if drifted:
         raise ShadowError(
             f"compare failed: {drifted} of {len(users)} users drifted"
@@ -248,6 +284,7 @@ def compare_genesis_subjects(
         "users": len(users),
         "matched": matched,
         "drifted": drifted,
+        "preexisting_differences": preexisting_differences,
     }
 
 
