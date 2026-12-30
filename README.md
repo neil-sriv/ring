@@ -42,16 +42,14 @@ source .venv/bin/activate
 Then:
 
 ```bash
-docker network create ring-network
+ring setup requirements
 ```
 
-At this point:
-
-```bash
-rm -rf localhost.key localhost.crt
-ring setup local-ssl
-chmod 600 certs/node.key
-```
+That installs the `dev` and `ai` groups, frontend deps, creates
+`ring-network` if it is missing, and writes `localhost.crt` /
+`localhost.key` if they are missing (`chmod 600 certs/node.key` when
+that file exists). Re-run is safe. To regenerate certs, delete them and
+run `ring setup local-ssl`.
 
 Add a `.env` file with the following:
 
