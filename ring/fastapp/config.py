@@ -109,6 +109,7 @@ class RingConfig(BaseSettings):
     IDENTITY_SERVICE_BASE_URL: str = ""
     IDP_DIRECTORY_API_TOKEN: str = ""
     # Directory calls for backfill use client_credentials + client_secret_basic.
+    # Do not register private_key_jwt; Ring never uses a JWT private key here.
     GENESIS_AUTHN_TOKEN_URL: str = ""
     GENESIS_DIRECTORY_CLIENT_ID: str = ""
     GENESIS_DIRECTORY_CLIENT_SECRET: str = ""
