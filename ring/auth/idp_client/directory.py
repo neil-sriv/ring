@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
-from ring.auth.idp_client.token import DirectoryTokenSource
+from ring.auth.idp_client.token import USER_AGENT, DirectoryTokenSource
 
 _SUBJECT_ID = re.compile(r"^usr_[A-Za-z0-9_-]{8,128}$")
 _RETRYABLE_ERROR = "credential_store_unavailable"
@@ -244,7 +244,10 @@ class HttpDirectoryClient:
         allow_404: bool,
     ) -> bytes | None:
         url = f"{self._config.base_url.rstrip('/')}{path}"
-        headers = {"Authorization": f"Bearer {self._tokens.access_token()}"}
+        headers = {
+            "Authorization": f"Bearer {self._tokens.access_token()}",
+            "User-Agent": USER_AGENT,
+        }
         data = None
         if body is not None:
             data = json.dumps(body).encode()
