@@ -149,12 +149,144 @@ describe("auth form request timeouts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign In" }))
 
     expect(await screen.findByText("login exploded")).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("login exploded")
     await waitFor(() => {
       expect(
         (screen.getByRole("button", { name: "Sign In" }) as HTMLButtonElement)
           .disabled,
       ).toBe(false)
     })
+  })
+
+  it("shows a connection message on login network failure, not bad credentials", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(networkError())
+
+    await renderAuthRoute("/login")
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    })
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "password123" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }))
+
+    expect(
+      await screen.findByText(
+        "Couldn't connect. Check your connection and try again.",
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText("Incorrect email or password")).toBeNull()
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't connect. Check your connection and try again.",
+    )
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Sign In" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false)
+    })
+  })
+
+  it("shows a timeout message when login aborts with no response", async () => {
+    vi.spyOn(client, "post").mockRejectedValue(
+      new AxiosError("timeout of 8000ms exceeded", AxiosError.ECONNABORTED),
+    )
+
+    await renderAuthRoute("/login")
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    })
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "password123" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }))
+
+    expect(
+      await screen.findByText("Request timed out. Please try again."),
+    ).toBeTruthy()
+    expect(screen.queryByText("Incorrect email or password")).toBeNull()
+  })
+
+  it("keeps Incorrect email or password for a 401 with no detail", async () => {
+    const unauthorized = new AxiosError("Request failed with status code 401")
+    unauthorized.response = {
+      data: {},
+      status: 401,
+      statusText: "Unauthorized",
+      headers: {},
+      config: {},
+    } as AxiosResponse
+    vi.spyOn(client, "post").mockRejectedValue(unauthorized)
+
+    await renderAuthRoute("/login")
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ada@example.com" },
+    })
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "wrong-password" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }))
+
+    expect(await screen.findByText("Incorrect email or password")).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Incorrect email or password",
+    )
+  })
+
+  it("shows a connection message on register network failure", async () => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const request = options as { url?: string; path?: { token?: string } }
+      if (request.url === "/invites/token/{token}") {
+        return ok({
+          email: "new@example.com",
+          api_identifier: "inv_1",
+          created_at: "2026-11-28T12:00:00.000Z",
+          token: request.path?.token ?? "tok_invite",
+          is_expired: false,
+          inviter: {
+            email: "ada@example.com",
+            name: "Ada",
+            api_identifier: "usr_ada",
+            admin: false,
+          },
+          group: {
+            name: "Cloud Seed Group",
+            api_identifier: "grp_seed",
+            created_at: "2026-11-28T12:00:00.000Z",
+          },
+        })
+      }
+      throw new Error(`unexpected GET ${request.url}`)
+    }) as typeof client.get)
+    vi.spyOn(client, "post").mockRejectedValue(networkError())
+
+    await renderAuthRoute("/register/tok_invite")
+
+    fireEvent.change(await screen.findByLabelText("Name"), {
+      target: { value: "New User" },
+    })
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "new@example.com" },
+    })
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "password123" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Register" }))
+
+    expect(
+      await screen.findByText(
+        "Couldn't connect. Check your connection and try again.",
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.queryByText("Registration failed. Please try again."),
+    ).toBeNull()
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't connect. Check your connection and try again.",
+    )
   })
 
   it("registers with a finite request timeout", async () => {

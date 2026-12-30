@@ -8,7 +8,7 @@ import type {
   UserLinked,
 } from "../client"
 import { loginAccessTokenLoginAccessTokenPostMutation } from "../client/@tanstack/react-query.gen"
-import { formatApiErrorDetail } from "../util/misc"
+import { connectionErrorMessage, formatApiErrorDetail } from "../util/misc"
 import { currentUserQueryOptions, forgetCurrentUser } from "./meQuery"
 
 export interface AuthContext {
@@ -57,10 +57,11 @@ const useAuth = (next?: string) => {
     },
     onError: (err: AxiosError<LoginAccessTokenLoginAccessTokenPostError>) => {
       setError(
-        formatApiErrorDetail(
-          err.response?.data?.detail,
-          "Incorrect email or password",
-        ),
+        connectionErrorMessage(err) ??
+          formatApiErrorDetail(
+            err.response?.data?.detail,
+            "Incorrect email or password",
+          ),
       )
     },
   })
