@@ -17,6 +17,7 @@ from dev_util.doctor import (
     docker_fix,
     format_results,
     probe_http,
+    require_preflight,
 )
 
 
@@ -51,6 +52,34 @@ def test_docker_down_prints_orbstack_fix(
             "open -a OrbStack",
         )
     ]
+
+
+def test_require_preflight_is_silent_when_ok(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr("dev_util.doctor.docker_info_ok", lambda: True)
+    require_preflight(("docker",))
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def test_require_preflight_exits_with_fix(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr("dev_util.doctor.docker_info_ok", lambda: False)
+    monkeypatch.setattr(
+        "dev_util.doctor.shutil.which", lambda _: "/usr/bin/docker"
+    )
+    monkeypatch.setattr("dev_util.doctor.sys.platform", "darwin")
+    with pytest.raises(SystemExit) as exc:
+        require_preflight(("docker",))
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "open -a OrbStack" in out
+    assert "fix: open -a OrbStack" in out
 
 
 def test_compose_preflight_skips_network_when_docker_is_down(

@@ -524,6 +524,15 @@ def format_results(results: Sequence[CheckResult]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def require_preflight(names: Sequence[str]) -> None:
+    """Run a doctor subset. Exit before Docker work if any check fails."""
+    results = collect_checks(names=names)
+    if all(result.ok for result in results):
+        return
+    click.echo(format_results(results), nl=False)
+    raise SystemExit(1)
+
+
 @dev.command("doctor", context_settings=UNLIMITED_ARGS_SETTINGS)
 @click.option(
     "--skip-network",
