@@ -128,7 +128,7 @@ describe("GroupSpotifyPlaylist", () => {
     ).toBeTruthy()
   })
 
-  it("toasts a timeout message and unlocks the button", async () => {
+  it("toasts Couldn't update Spotify playlist on timeout and unlocks the button", async () => {
     vi.spyOn(client, "get").mockRejectedValue(
       notFoundError("no_spotify_playlist"),
     )
@@ -142,7 +142,10 @@ describe("GroupSpotifyPlaylist", () => {
     fireEvent.click(button)
 
     expect(
-      await screen.findByText("Spotify request timed out. Please try again."),
+      await screen.findByText("Couldn't update Spotify playlist"),
+    ).toBeTruthy()
+    expect(
+      screen.getByText("Spotify request timed out. Please try again."),
     ).toBeTruthy()
 
     await waitFor(() => {
@@ -150,7 +153,7 @@ describe("GroupSpotifyPlaylist", () => {
     })
   })
 
-  it("toasts API errors and unlocks the button", async () => {
+  it("toasts Couldn't update Spotify playlist on API errors and unlocks the button", async () => {
     vi.spyOn(client, "get").mockRejectedValue(
       notFoundError("no_spotify_playlist"),
     )
@@ -163,10 +166,43 @@ describe("GroupSpotifyPlaylist", () => {
     })
     fireEvent.click(button)
 
-    expect(await screen.findByText("spotify exploded")).toBeTruthy()
+    expect(
+      await screen.findByText("Couldn't update Spotify playlist"),
+    ).toBeTruthy()
+    expect(screen.getByText("spotify exploded")).toBeTruthy()
     await waitFor(() => {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     })
+  })
+
+  it("toasts Couldn't link Spotify when authorize fails for an unlinked account", async () => {
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, staleTime: Number.POSITIVE_INFINITY },
+        mutations: { retry: false },
+      },
+    })
+    qc.setQueryData(readSpotifyStatusSpotifyStatusGetQueryKey(), {
+      configured: true,
+      linked: false,
+    } satisfies SpotifyStatus)
+    vi.spyOn(client, "post").mockRejectedValue(serverError("authorize failed"))
+
+    render(
+      <QueryClientProvider client={qc}>
+        <GroupSpotifyPlaylist groupId="grp_seed" groupName="Cloud Seed Group" />
+        <Toaster />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add this group's songs to your Spotify",
+      }),
+    )
+
+    expect(await screen.findByText("Couldn't link Spotify")).toBeTruthy()
+    expect(screen.getByText("authorize failed")).toBeTruthy()
   })
 
   it("shows Retry after playlist load fails and recovers on click", async () => {

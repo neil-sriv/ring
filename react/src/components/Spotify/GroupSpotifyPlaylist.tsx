@@ -83,7 +83,11 @@ export function GroupSpotifyPlaylist({
         void startLink(returnTo(groupId))
         return
       }
-      showToast("Spotify", spotifyErrorMessage(err), "error")
+      showToast(
+        "Couldn't update Spotify playlist",
+        spotifyErrorMessage(err),
+        "error",
+      )
     },
   })
 
@@ -100,7 +104,7 @@ export function GroupSpotifyPlaylist({
     })
     if (spotify === "error") {
       showToast(
-        "Spotify",
+        "Couldn't link Spotify",
         spotifyError === "access_denied"
           ? "Spotify linking was canceled."
           : "Spotify linking failed.",
