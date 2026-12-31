@@ -34,7 +34,7 @@ export function useSpotifyAccount() {
         })
         window.location.assign(result.authorization_url)
       } catch (err) {
-        showToast("Spotify", spotifyErrorMessage(err), "error")
+        showToast("Couldn't link Spotify", spotifyErrorMessage(err), "error")
       }
     })
   }

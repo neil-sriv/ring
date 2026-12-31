@@ -60,7 +60,11 @@ export function AddSongsToSpotify({
         void startLink(`/loops/${loopApiId}?spotify_action=save`)
         return
       }
-      showToast("Spotify", spotifyErrorMessage(err), "error")
+      showToast(
+        "Couldn't save songs to Spotify",
+        spotifyErrorMessage(err),
+        "error",
+      )
     },
   })
 
@@ -77,7 +81,7 @@ export function AddSongsToSpotify({
     })
     if (spotify === "error") {
       showToast(
-        "Spotify",
+        "Couldn't link Spotify",
         spotifyError === "access_denied"
           ? "Spotify linking was canceled."
           : "Spotify linking failed.",

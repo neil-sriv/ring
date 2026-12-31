@@ -109,7 +109,7 @@ describe("AddSongsToSpotify", () => {
     ).toBeTruthy()
   })
 
-  it("toasts a timeout message and unlocks the button", async () => {
+  it("toasts Couldn't save songs to Spotify on timeout and unlocks the button", async () => {
     vi.spyOn(client, "post").mockRejectedValue(timeoutError())
 
     render(<SaveHarness />)
@@ -120,7 +120,10 @@ describe("AddSongsToSpotify", () => {
     fireEvent.click(button)
 
     expect(
-      await screen.findByText("Spotify request timed out. Please try again."),
+      await screen.findByText("Couldn't save songs to Spotify"),
+    ).toBeTruthy()
+    expect(
+      screen.getByText("Spotify request timed out. Please try again."),
     ).toBeTruthy()
 
     await waitFor(() => {
@@ -128,7 +131,7 @@ describe("AddSongsToSpotify", () => {
     })
   })
 
-  it("toasts API errors and unlocks the button", async () => {
+  it("toasts Couldn't save songs to Spotify on API errors and unlocks the button", async () => {
     vi.spyOn(client, "post").mockRejectedValue(serverError("library failed"))
 
     render(<SaveHarness />)
@@ -138,10 +141,43 @@ describe("AddSongsToSpotify", () => {
     })
     fireEvent.click(button)
 
-    expect(await screen.findByText("library failed")).toBeTruthy()
+    expect(
+      await screen.findByText("Couldn't save songs to Spotify"),
+    ).toBeTruthy()
+    expect(screen.getByText("library failed")).toBeTruthy()
     await waitFor(() => {
       expect((button as HTMLButtonElement).disabled).toBe(false)
     })
+  })
+
+  it("toasts Couldn't link Spotify when authorize fails for an unlinked account", async () => {
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, staleTime: Number.POSITIVE_INFINITY },
+        mutations: { retry: false },
+      },
+    })
+    qc.setQueryData(readSpotifyStatusSpotifyStatusGetQueryKey(), {
+      configured: true,
+      linked: false,
+    } satisfies SpotifyStatus)
+    vi.spyOn(client, "post").mockRejectedValue(serverError("authorize failed"))
+
+    render(
+      <QueryClientProvider client={qc}>
+        <AddSongsToSpotify loopApiId="lttr_seed" />
+        <Toaster />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add these songs to your Spotify account",
+      }),
+    )
+
+    expect(await screen.findByText("Couldn't link Spotify")).toBeTruthy()
+    expect(screen.getByText("authorize failed")).toBeTruthy()
   })
 
   it("shows Retry after status load fails and recovers on click", async () => {
