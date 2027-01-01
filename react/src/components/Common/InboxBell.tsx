@@ -143,7 +143,7 @@ export function InboxBell() {
             unreadCount > 0 ? `Inbox, ${unreadCount} unread` : "Inbox"
           }
         >
-          <Bell className="h-4 w-4" />
+          <Bell className="h-4 w-4" aria-hidden="true" />
           {unreadCount > 0 && (
             <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-medium text-primary-foreground">
               {unreadCount > 9 ? "9+" : unreadCount}

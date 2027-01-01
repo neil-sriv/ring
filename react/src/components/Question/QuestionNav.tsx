@@ -27,7 +27,7 @@ function QuestionNav(props: QuestionNavProps): JSX.Element {
       <div className="flex flex-wrap gap-3">
         {props.loop.status === "UPCOMING" && (
           <Button onClick={() => onClickAddQuestion()}>
-            <Plus className="h-4 w-4" /> Add new question
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add new question
           </Button>
         )}
         {props.loop.status === "UPCOMING" && (
@@ -36,8 +36,11 @@ function QuestionNav(props: QuestionNavProps): JSX.Element {
             className="h-auto whitespace-normal py-2 text-left"
             onClick={() => onClickGenerateQuestion()}
           >
-            <Sparkles className="h-4 w-4 text-muted-foreground" /> Ask ChatGPT
-            to generate a question.
+            <Sparkles
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />{" "}
+            Ask ChatGPT to generate a question.
           </Button>
         )}
 

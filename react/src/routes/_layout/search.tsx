@@ -243,7 +243,10 @@ function SearchContent() {
         Search
       </h1>
       <div className="relative mt-6">
-        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <Input
           ref={searchInputRef}
           type="text"
@@ -266,9 +269,9 @@ function SearchContent() {
           className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
           {isFetching && !isFetchingNextPage ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           )}
         </Button>
       </div>
@@ -374,7 +377,7 @@ function SearchContent() {
           >
             {isSelectedGroupFetching ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Retrying...
               </>
             ) : (
@@ -386,7 +389,7 @@ function SearchContent() {
 
       {showInitialLoading && (
         <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           <span>Searching...</span>
         </div>
       )}
@@ -415,7 +418,7 @@ function SearchContent() {
           >
             {isFetching ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Retrying...
               </>
             ) : (
@@ -469,7 +472,7 @@ function SearchContent() {
           <div ref={loadMoreRef} aria-hidden="true" />
           {isFetchingNextPage && (
             <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>Loading more...</span>
             </div>
           )}

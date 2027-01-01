@@ -62,7 +62,7 @@ const UserMenu = () => {
               to="/settings"
               className="flex items-center gap-2 cursor-pointer"
             >
-              <User className="h-4 w-4" />
+              <User className="h-4 w-4" aria-hidden="true" />
               My profile
             </Link>
           </DropdownMenuItem>
@@ -71,7 +71,7 @@ const UserMenu = () => {
             onClick={handleLogout}
             className="text-destructive focus:text-destructive cursor-pointer [&>svg]:text-destructive"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             Log out
           </DropdownMenuItem>
         </DropdownMenuContent>

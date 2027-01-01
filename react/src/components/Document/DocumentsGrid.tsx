@@ -97,7 +97,9 @@ export function DocumentsGrid(props: {
             void createDocument("Untitled Document")
           }}
         >
-          {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isCreating && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
           New Document
         </Button>
       </div>
@@ -107,6 +109,7 @@ export function DocumentsGrid(props: {
           <FileText
             className="h-8 w-8 text-muted-foreground/60"
             strokeWidth={1.5}
+            aria-hidden="true"
           />
           <h3 className="mt-4 font-display text-lg font-medium">
             No documents yet
@@ -121,7 +124,12 @@ export function DocumentsGrid(props: {
               void createDocument("My First Document")
             }}
           >
-            {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isCreating && (
+              <Loader2
+                className="mr-2 h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+            )}
             Create Document
           </Button>
         </div>

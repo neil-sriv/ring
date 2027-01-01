@@ -105,6 +105,18 @@ afterEach(() => {
 })
 
 describe("InboxBell list load", () => {
+  it("hides the decorative bell icon from assistive tech", async () => {
+    installGets()
+    render(<InboxHarness />)
+
+    const trigger = await screen.findByRole("button", {
+      name: /Inbox, 1 unread/i,
+    })
+    expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    )
+  })
+
   it("shows Retry after list fails and recovers on click", async () => {
     let listCalls = 0
     vi.spyOn(client, "get").mockImplementation((async (options) => {

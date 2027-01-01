@@ -75,7 +75,7 @@ const Sidebar = () => {
                   onClick={handleLogout}
                   className="rounded-md p-1.5 text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-destructive"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   <span className="sr-only">Log out</span>
                 </button>
               </TooltipTrigger>
@@ -92,7 +92,7 @@ const Sidebar = () => {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-1 border-b border-sidebar-border bg-sidebar px-2 md:hidden">
         <Button variant="ghost" size="icon" onClick={openSidebar}>
-          <Menu className="h-4 w-4" />
+          <Menu className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">Open menu</span>
         </Button>
         <Link

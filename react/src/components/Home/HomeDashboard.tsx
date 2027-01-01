@@ -99,7 +99,11 @@ function EmptyDashboard({ hasGroups }: { hasGroups: boolean }): JSX.Element {
 
   return (
     <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-16 text-center">
-      <Inbox className="h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+      <Inbox
+        className="h-8 w-8 text-muted-foreground/60"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       <h3 className="mt-4 font-display text-lg font-medium">No letters yet</h3>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">
         {hasGroups
@@ -109,7 +113,7 @@ function EmptyDashboard({ hasGroups }: { hasGroups: boolean }): JSX.Element {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         {!hasGroups && (
           <Button onClick={() => setIsAddGroupOpen(true)}>
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Create a group
           </Button>
         )}

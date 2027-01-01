@@ -63,6 +63,7 @@ export function AdhocLoopsTab({
           <Mail
             className="h-8 w-8 text-muted-foreground/60"
             strokeWidth={1.5}
+            aria-hidden="true"
           />
           <h3 className="mt-4 font-display text-lg font-medium">
             No adhoc loops yet

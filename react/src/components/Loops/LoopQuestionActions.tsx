@@ -30,14 +30,15 @@ export function LoopQuestionActions({ loop }: LoopQuestionActionsProps) {
       {loop.status === "UPCOMING" && (
         <div className="mt-6 flex flex-wrap gap-3">
           <Button type="button" onClick={() => setAddQuestionOpen(true)}>
-            <Plus className="h-4 w-4" /> Add new question
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add new question
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => setGenerateQuestionOpen(true)}
           >
-            <Plus className="h-4 w-4" /> Ask ChatGPT to generate a question.
+            <Plus className="h-4 w-4" aria-hidden="true" /> Ask ChatGPT to
+            generate a question.
           </Button>
         </div>
       )}

@@ -52,7 +52,10 @@ const Appearance = () => {
                 : "hover:bg-accent/50",
             )}
           >
-            <option.icon className="h-4 w-4 text-muted-foreground" />
+            <option.icon
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span className="mt-2 block text-sm font-medium text-foreground">
               {option.label}
             </span>
