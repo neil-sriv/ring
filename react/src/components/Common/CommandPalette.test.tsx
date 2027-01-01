@@ -144,4 +144,22 @@ describe("CommandPalette search retry", () => {
     expect(await screen.findByText("Search failed.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy()
   })
+
+  it("hides decorative entry icons from assistive tech", async () => {
+    vi.spyOn(client, "get").mockImplementation((async (options) => {
+      const url = (options as { url?: string }).url ?? ""
+      if (url.includes("/parties/me")) {
+        return ok(currentUser)
+      }
+      if (url.includes("/search/search")) {
+        return ok({ results: [], total: 0 })
+      }
+      throw new Error(`unexpected GET ${url}`)
+    }) as typeof client.get)
+
+    renderPalette()
+
+    const home = await screen.findByRole("button", { name: /Home/ })
+    expect(home.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
+  })
 })

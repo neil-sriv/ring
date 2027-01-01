@@ -25,7 +25,7 @@ function AdhocLoopNav(props: AdhocLoopNavProps): JSX.Element {
     <>
       <div className="flex">
         <Button onClick={() => onClick()}>
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Create Adhoc Loop
         </Button>
         <AddAdhocLoop

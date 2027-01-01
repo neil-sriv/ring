@@ -32,7 +32,10 @@ export default function SidebarItems({ onClose }: SidebarItemsProps) {
             "data-[status=active]:bg-sidebar-accent data-[status=active]:font-semibold data-[status=active]:text-sidebar-accent-foreground",
           )}
         >
-          <item.icon className="h-4 w-4 shrink-0 text-sidebar-foreground/50 transition-colors group-hover:text-sidebar-foreground/80 group-data-[status=active]:text-sidebar-accent-foreground" />
+          <item.icon
+            className="h-4 w-4 shrink-0 text-sidebar-foreground/50 transition-colors group-hover:text-sidebar-foreground/80 group-data-[status=active]:text-sidebar-accent-foreground"
+            aria-hidden="true"
+          />
           <span className="flex-1">{item.name}</span>
           <kbd className="hidden border-none bg-transparent px-0 text-[0.625rem] text-sidebar-foreground/40 shadow-none lg:inline">
             {item.shortcut}

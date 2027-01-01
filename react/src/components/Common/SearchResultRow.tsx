@@ -53,6 +53,7 @@ function SearchResultContent({ result, showTimestamp }: SearchResultRowProps) {
       <Icon
         className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
         strokeWidth={1.5}
+        aria-hidden="true"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

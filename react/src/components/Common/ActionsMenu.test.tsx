@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -98,6 +98,28 @@ describe("ActionsMenu", () => {
     const trigger = screen.getByRole("button", { name: "User actions" })
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu")
     expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    )
+  })
+
+  it("hides decorative icons inside open group menu items", async () => {
+    render(<ActionsHarness type="Group" value={group} />)
+
+    const trigger = screen.getByRole("button", { name: "Group actions" })
+    // jsdom click/pointerdown does not open Radix DropdownMenu; Enter does.
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: "Enter", code: "Enter", charCode: 13 })
+    fireEvent.keyUp(trigger, { key: "Enter", code: "Enter", charCode: 13 })
+
+    const edit = await screen.findByRole("menuitem", { name: "Edit Group" })
+    const addMembers = screen.getByRole("menuitem", { name: "Add Members" })
+    const settings = screen.getByRole("menuitem", { name: "Settings" })
+
+    expect(edit.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
+    expect(addMembers.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    )
+    expect(settings.querySelector("svg")?.getAttribute("aria-hidden")).toBe(
       "true",
     )
   })

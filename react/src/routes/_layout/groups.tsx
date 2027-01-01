@@ -56,13 +56,17 @@ function GroupTableRows({ currentUser }: { currentUser: UserLinked }) {
   if (groups.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-16 text-center">
-        <Users className="h-8 w-8 text-muted-foreground/60" strokeWidth={1.5} />
+        <Users
+          className="h-8 w-8 text-muted-foreground/60"
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
         <h3 className="mt-4 font-display text-lg font-medium">No groups yet</h3>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
           Create a group to invite friends and start a letter loop.
         </p>
         <Button className="mt-6" onClick={() => setIsAddGroupOpen(true)}>
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Create group
         </Button>
         <AddGroup

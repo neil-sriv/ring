@@ -433,7 +433,7 @@ export function CommandPalette({
             : "text-foreground hover:bg-accent/60",
         )}
       >
-        <Icon className="h-4 w-4 shrink-0 opacity-70" />
+        <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate">{entry.title}</span>
           {entry.subtitle && (

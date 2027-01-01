@@ -96,9 +96,9 @@ export function SingleUploadImage({
       className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
     >
       {uploadOnce.pending ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
       ) : (
-        <ImagePlus className="h-4 w-4" />
+        <ImagePlus className="h-4 w-4" aria-hidden="true" />
       )}
       {uploadOnce.pending ? "Uploading..." : "Attach media"}
 

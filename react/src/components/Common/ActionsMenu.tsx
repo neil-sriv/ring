@@ -52,14 +52,14 @@ const ActionsMenu = ({ type, value, disabled }: ActionsMenuProps) => {
           {type === "User" && (
             <>
               <DropdownMenuItem onClick={() => setIsEditOpen(true)}>
-                <Edit className="h-4 w-4" />
+                <Edit className="h-4 w-4" aria-hidden="true" />
                 Edit {type}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setIsImpersonateOpen(true)}
                 className="text-destructive focus:text-destructive [&>svg]:text-destructive"
               >
-                <User className="h-4 w-4" />
+                <User className="h-4 w-4" aria-hidden="true" />
                 Impersonate User
               </DropdownMenuItem>
             </>
@@ -68,12 +68,12 @@ const ActionsMenu = ({ type, value, disabled }: ActionsMenuProps) => {
             <>
               {isGroupAdmin && (
                 <DropdownMenuItem onClick={() => setIsEditOpen(true)}>
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-4 w-4" aria-hidden="true" />
                   Edit Group
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => setIsAddMembersOpen(true)}>
-                <UserPlus className="h-4 w-4" />
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
                 Add Members
               </DropdownMenuItem>
               {isGroupAdmin && (
@@ -85,7 +85,7 @@ const ActionsMenu = ({ type, value, disabled }: ActionsMenuProps) => {
                     })
                   }
                 >
-                  <Settings className="h-4 w-4" />
+                  <Settings className="h-4 w-4" aria-hidden="true" />
                   Settings
                 </DropdownMenuItem>
               )}

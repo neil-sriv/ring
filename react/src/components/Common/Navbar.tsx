@@ -24,7 +24,7 @@ const Navbar = ({ type }: NavbarProps) => {
     <>
       <div className="flex items-center gap-4 py-6">
         <Button onClick={() => onClick(type)} className="gap-1">
-          <Plus className="h-4 w-4" /> Add {type}
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add {type}
         </Button>
         <AddUser
           isOpen={isAddUserOpen}
